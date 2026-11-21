@@ -1,0 +1,34 @@
+{
+  "technique": "T1003.001",
+  "graine_demandee": 42,
+  "graine_utilisee": 42,
+  "dev": {
+    "groupes": [
+      "G1",
+      "G2",
+      "G7"
+    ],
+    "echantillons": [
+      "X017",
+      "X037",
+      "X043",
+      "X047",
+      "X051",
+      "X057"
+    ]
+  },
+  "test": {
+    "groupes": [
+      "G3",
+      "G4",
+      "G5",
+      "G6"
+    ],
+    "echantillons": [
+      "X027",
+      "X041",
+      "X042",
+      "X046"
+    ]
+  }
+}

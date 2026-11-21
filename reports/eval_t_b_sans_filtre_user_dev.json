@@ -1,0 +1,833 @@
+{
+  "date": "2026-11-21T22:57:28+00:00",
+  "regle": "rules\\t_b_sans_filtre_user.yml",
+  "regle_sha256": "96456ee8de12add46deb4d1c01f2f67896f09628027c3c240ce67be5179f2dca",
+  "scope": "dev",
+  "positifs": {
+    "resultats": {
+      "X017": {
+        "alertes": 0
+      },
+      "X037": {
+        "alertes": 1
+      },
+      "X043": {
+        "alertes": 0
+      },
+      "X047": {
+        "alertes": 1
+      },
+      "X051": {
+        "alertes": 0
+      },
+      "X057": {
+        "alertes": 1
+      }
+    },
+    "resume": {
+      "fichiers": 6,
+      "fichiers_avec_alerte": 3,
+      "alertes_total": 3,
+      "erreurs": 0
+    }
+  },
+  "negatifs": {
+    "resultats": {
+      "X001": {
+        "alertes": 0
+      },
+      "X002": {
+        "alertes": 0
+      },
+      "X003": {
+        "alertes": 0
+      },
+      "X004": {
+        "alertes": 0
+      },
+      "X005": {
+        "alertes": 0
+      },
+      "X006": {
+        "alertes": 0
+      },
+      "X008": {
+        "alertes": 0
+      },
+      "X009": {
+        "alertes": 0
+      },
+      "X010": {
+        "alertes": 0
+      },
+      "X011": {
+        "alertes": 0
+      },
+      "X012": {
+        "alertes": 0
+      },
+      "X013": {
+        "alertes": 0
+      },
+      "X014": {
+        "alertes": 0
+      },
+      "X015": {
+        "alertes": 0
+      },
+      "X016": {
+        "alertes": 0
+      },
+      "X018": {
+        "alertes": 0
+      },
+      "X019": {
+        "alertes": 0
+      },
+      "X020": {
+        "alertes": 0
+      },
+      "X021": {
+        "alertes": 0
+      },
+      "X022": {
+        "alertes": 0
+      },
+      "X023": {
+        "alertes": 0
+      },
+      "X024": {
+        "alertes": 0
+      },
+      "X025": {
+        "alertes": 0
+      },
+      "X026": {
+        "alertes": 0
+      },
+      "X028": {
+        "alertes": 0
+      },
+      "X029": {
+        "alertes": 0
+      },
+      "X030": {
+        "alertes": 0
+      },
+      "X031": {
+        "alertes": 0
+      },
+      "X032": {
+        "alertes": 0
+      },
+      "X033": {
+        "alertes": 0
+      },
+      "X034": {
+        "alertes": 0
+      },
+      "X035": {
+        "alertes": 0
+      },
+      "X036": {
+        "alertes": 0
+      },
+      "X038": {
+        "alertes": 0
+      },
+      "X039": {
+        "alertes": 0
+      },
+      "X040": {
+        "alertes": 0
+      },
+      "X044": {
+        "alertes": 0
+      },
+      "X045": {
+        "alertes": 0
+      },
+      "X048": {
+        "alertes": 0
+      },
+      "X049": {
+        "alertes": 0
+      },
+      "X050": {
+        "alertes": 0
+      },
+      "X052": {
+        "alertes": 0
+      },
+      "X053": {
+        "alertes": 0
+      },
+      "X054": {
+        "alertes": 0
+      },
+      "X055": {
+        "alertes": 0
+      },
+      "X056": {
+        "alertes": 0
+      },
+      "X058": {
+        "alertes": 0
+      },
+      "X059": {
+        "alertes": 0
+      },
+      "X060": {
+        "alertes": 0
+      },
+      "X061": {
+        "alertes": 0
+      },
+      "X062": {
+        "alertes": 0
+      },
+      "X063": {
+        "alertes": 0
+      },
+      "X064": {
+        "alertes": 0
+      },
+      "X065": {
+        "alertes": 0
+      },
+      "X066": {
+        "alertes": 0
+      },
+      "X067": {
+        "alertes": 0
+      },
+      "X068": {
+        "alertes": 0
+      },
+      "X069": {
+        "alertes": 0
+      },
+      "X070": {
+        "alertes": 0
+      },
+      "X071": {
+        "alertes": 0
+      },
+      "X072": {
+        "alertes": 0
+      },
+      "X073": {
+        "alertes": 0
+      },
+      "X074": {
+        "alertes": 0
+      },
+      "X075": {
+        "alertes": 0
+      },
+      "X076": {
+        "alertes": 0
+      },
+      "X077": {
+        "alertes": 0
+      },
+      "X078": {
+        "alertes": 0
+      },
+      "X079": {
+        "alertes": 0
+      },
+      "X080": {
+        "alertes": 0
+      },
+      "X081": {
+        "alertes": 0
+      },
+      "X082": {
+        "alertes": 0
+      },
+      "X083": {
+        "alertes": 0
+      },
+      "X084": {
+        "alertes": 0
+      },
+      "X085": {
+        "alertes": 0
+      },
+      "X086": {
+        "alertes": 0
+      },
+      "X087": {
+        "alertes": 0
+      },
+      "X088": {
+        "alertes": 0
+      },
+      "X089": {
+        "alertes": 0
+      },
+      "X090": {
+        "alertes": 0
+      },
+      "X091": {
+        "alertes": 0
+      },
+      "X092": {
+        "alertes": 0
+      },
+      "X093": {
+        "alertes": 0
+      },
+      "X094": {
+        "alertes": 0
+      },
+      "X096": {
+        "alertes": 0
+      },
+      "X097": {
+        "alertes": 0
+      },
+      "X098": {
+        "alertes": 0
+      },
+      "X099": {
+        "alertes": 0
+      },
+      "X100": {
+        "alertes": 0
+      },
+      "X101": {
+        "alertes": 0
+      },
+      "X102": {
+        "alertes": 0
+      },
+      "X103": {
+        "alertes": 0
+      },
+      "X104": {
+        "alertes": 0
+      },
+      "X105": {
+        "alertes": 0
+      },
+      "X106": {
+        "alertes": 0
+      },
+      "X107": {
+        "alertes": 0
+      },
+      "X108": {
+        "alertes": 0
+      },
+      "X109": {
+        "alertes": 0
+      },
+      "X110": {
+        "alertes": 0
+      },
+      "X111": {
+        "alertes": 0
+      },
+      "X112": {
+        "alertes": 0
+      },
+      "X113": {
+        "alertes": 0
+      },
+      "X114": {
+        "alertes": 0
+      },
+      "X115": {
+        "alertes": 0
+      },
+      "X116": {
+        "alertes": 0
+      },
+      "X117": {
+        "alertes": 0
+      },
+      "X118": {
+        "alertes": 0
+      },
+      "X119": {
+        "alertes": 0
+      },
+      "X120": {
+        "alertes": 0
+      },
+      "X121": {
+        "alertes": 0
+      },
+      "X122": {
+        "alertes": 0
+      },
+      "X123": {
+        "alertes": 0
+      },
+      "X124": {
+        "alertes": 0
+      },
+      "X125": {
+        "alertes": 0
+      },
+      "X126": {
+        "alertes": 0
+      },
+      "X127": {
+        "alertes": 0
+      },
+      "X128": {
+        "alertes": 0
+      },
+      "X129": {
+        "alertes": 0
+      },
+      "X130": {
+        "alertes": 0
+      },
+      "X131": {
+        "alertes": 0
+      },
+      "X132": {
+        "alertes": 0
+      },
+      "X133": {
+        "alertes": 0
+      },
+      "X134": {
+        "alertes": 0
+      },
+      "X135": {
+        "alertes": 0
+      },
+      "X136": {
+        "alertes": 0
+      },
+      "X137": {
+        "alertes": 0
+      },
+      "X138": {
+        "alertes": 0
+      },
+      "X139": {
+        "alertes": 0
+      },
+      "X140": {
+        "alertes": 0
+      },
+      "X141": {
+        "alertes": 0
+      },
+      "X142": {
+        "alertes": 0
+      },
+      "X143": {
+        "alertes": 0
+      },
+      "X144": {
+        "alertes": 0
+      },
+      "X145": {
+        "alertes": 0
+      },
+      "X146": {
+        "alertes": 0
+      },
+      "X147": {
+        "alertes": 0
+      },
+      "X148": {
+        "alertes": 0
+      },
+      "X149": {
+        "alertes": 0
+      },
+      "X150": {
+        "alertes": 0
+      },
+      "X151": {
+        "alertes": 0
+      },
+      "X152": {
+        "alertes": 0
+      },
+      "X153": {
+        "alertes": 0
+      },
+      "X154": {
+        "alertes": 0
+      },
+      "X155": {
+        "alertes": 0
+      },
+      "X156": {
+        "alertes": 0
+      },
+      "X157": {
+        "alertes": 0
+      },
+      "X158": {
+        "alertes": 0
+      },
+      "X159": {
+        "alertes": 0
+      },
+      "X160": {
+        "alertes": 0
+      },
+      "X161": {
+        "alertes": 0
+      },
+      "X162": {
+        "alertes": 0
+      },
+      "X163": {
+        "alertes": 0
+      },
+      "X164": {
+        "alertes": 0
+      },
+      "X165": {
+        "alertes": 0
+      },
+      "X166": {
+        "alertes": 0
+      },
+      "X167": {
+        "alertes": 0
+      },
+      "X168": {
+        "alertes": 0
+      },
+      "X169": {
+        "alertes": 0
+      },
+      "X170": {
+        "alertes": 0
+      },
+      "X171": {
+        "alertes": 0
+      },
+      "X172": {
+        "alertes": 0
+      },
+      "X173": {
+        "alertes": 0
+      },
+      "X174": {
+        "alertes": 0
+      },
+      "X175": {
+        "alertes": 0
+      },
+      "X176": {
+        "alertes": 0
+      },
+      "X177": {
+        "alertes": 0
+      },
+      "X178": {
+        "alertes": 0
+      },
+      "X179": {
+        "alertes": 0
+      },
+      "X180": {
+        "alertes": 0
+      },
+      "X181": {
+        "alertes": 0
+      },
+      "X182": {
+        "alertes": 0
+      },
+      "X183": {
+        "alertes": 0
+      },
+      "X184": {
+        "alertes": 0
+      },
+      "X185": {
+        "alertes": 0
+      },
+      "X186": {
+        "alertes": 0
+      },
+      "X187": {
+        "alertes": 0
+      },
+      "X188": {
+        "alertes": 0
+      },
+      "X189": {
+        "alertes": 0
+      },
+      "X190": {
+        "alertes": 0
+      },
+      "X191": {
+        "alertes": 0
+      },
+      "X192": {
+        "alertes": 0
+      },
+      "X193": {
+        "alertes": 0
+      },
+      "X194": {
+        "alertes": 0
+      },
+      "X195": {
+        "alertes": 0
+      },
+      "X196": {
+        "alertes": 0
+      },
+      "X197": {
+        "alertes": 0
+      },
+      "X198": {
+        "alertes": 0
+      },
+      "X199": {
+        "alertes": 0
+      },
+      "X200": {
+        "alertes": 0
+      },
+      "X201": {
+        "alertes": 0
+      },
+      "X202": {
+        "alertes": 0
+      },
+      "X203": {
+        "alertes": 0
+      },
+      "X204": {
+        "alertes": 0
+      },
+      "X205": {
+        "alertes": 0
+      },
+      "X206": {
+        "alertes": 0
+      },
+      "X207": {
+        "alertes": 0
+      },
+      "X208": {
+        "alertes": 0
+      },
+      "X210": {
+        "alertes": 0
+      },
+      "X211": {
+        "alertes": 0
+      },
+      "X212": {
+        "alertes": 0
+      },
+      "X213": {
+        "alertes": 0
+      },
+      "X214": {
+        "alertes": 0
+      },
+      "X215": {
+        "alertes": 0
+      },
+      "X216": {
+        "alertes": 0
+      },
+      "X217": {
+        "alertes": 0
+      },
+      "X218": {
+        "alertes": 0
+      },
+      "X219": {
+        "alertes": 0
+      },
+      "X220": {
+        "alertes": 0
+      },
+      "X221": {
+        "alertes": 0
+      },
+      "X222": {
+        "alertes": 0
+      },
+      "X223": {
+        "alertes": 0
+      },
+      "X224": {
+        "alertes": 0
+      },
+      "X225": {
+        "alertes": 0
+      },
+      "X226": {
+        "alertes": 0
+      },
+      "X227": {
+        "alertes": 0
+      },
+      "X228": {
+        "alertes": 0
+      },
+      "X229": {
+        "alertes": 0
+      },
+      "X230": {
+        "alertes": 0
+      },
+      "X231": {
+        "alertes": 0
+      },
+      "X232": {
+        "alertes": 0
+      },
+      "X233": {
+        "alertes": 0
+      },
+      "X234": {
+        "alertes": 0
+      },
+      "X235": {
+        "alertes": 0
+      },
+      "X236": {
+        "alertes": 0
+      },
+      "X237": {
+        "alertes": 0
+      },
+      "X238": {
+        "alertes": 0
+      },
+      "X239": {
+        "alertes": 0
+      },
+      "X240": {
+        "alertes": 0
+      },
+      "X241": {
+        "alertes": 0
+      },
+      "X242": {
+        "alertes": 0
+      },
+      "X243": {
+        "alertes": 0
+      },
+      "X244": {
+        "alertes": 0
+      },
+      "X245": {
+        "alertes": 0
+      },
+      "X246": {
+        "alertes": 0
+      },
+      "X247": {
+        "alertes": 0
+      },
+      "X248": {
+        "alertes": 0
+      },
+      "X249": {
+        "alertes": 0
+      },
+      "X250": {
+        "alertes": 0
+      },
+      "X251": {
+        "alertes": 0
+      },
+      "X253": {
+        "alertes": 0
+      },
+      "X254": {
+        "alertes": 0
+      },
+      "X255": {
+        "alertes": 0
+      },
+      "X256": {
+        "alertes": 0
+      },
+      "X257": {
+        "alertes": 0
+      },
+      "X258": {
+        "alertes": 0
+      },
+      "X259": {
+        "alertes": 0
+      },
+      "X260": {
+        "alertes": 0
+      },
+      "X261": {
+        "alertes": 0
+      },
+      "X262": {
+        "alertes": 0
+      },
+      "X263": {
+        "alertes": 0
+      },
+      "X264": {
+        "alertes": 0
+      },
+      "X265": {
+        "alertes": 0
+      },
+      "X266": {
+        "alertes": 0
+      },
+      "X267": {
+        "alertes": 0
+      },
+      "X268": {
+        "alertes": 0
+      },
+      "X269": {
+        "alertes": 0
+      },
+      "X270": {
+        "alertes": 0
+      },
+      "X271": {
+        "alertes": 0
+      },
+      "X272": {
+        "alertes": 0
+      },
+      "X273": {
+        "alertes": 0
+      },
+      "X274": {
+        "alertes": 0
+      },
+      "X275": {
+        "alertes": 0
+      },
+      "X276": {
+        "alertes": 0
+      },
+      "X277": {
+        "alertes": 0
+      }
+    },
+    "resume": {
+      "fichiers": 263,
+      "fichiers_avec_alerte": 0,
+      "alertes_total": 0,
+      "erreurs": 0
+    }
+  }
+}

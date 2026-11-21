@@ -1,0 +1,42 @@
+{
+  "evenements_lsass": 10,
+  "champs_presents": {
+    "CallTrace": 10,
+    "GrantedAccess": 10,
+    "RuleName": 10,
+    "SourceImage": 10,
+    "SourceProcessGUID": 10,
+    "SourceProcessId": 10,
+    "SourceThreadId": 10,
+    "SourceUser": 1,
+    "TargetImage": 10,
+    "TargetProcessGUID": 10,
+    "TargetProcessId": 10,
+    "TargetUser": 1,
+    "UtcTime": 10
+  },
+  "GrantedAccess": {
+    "0x1010": 3,
+    "0x1000": 2,
+    "0x1410": 2,
+    "0x1fffff": 2,
+    "0x143a": 1
+  },
+  "SourceImage_noms": {
+    "powershell.exe": 3,
+    "ppldump.exe": 3,
+    "services.exe": 2,
+    "mimikatz.exe": 1,
+    "malseclogon.exe": 1
+  },
+  "CallTrace_modules": {
+    "ntdll.dll": 31,
+    "ppldump.exe": 12,
+    "kernelbase.dll": 8,
+    "kernel32.dll": 7,
+    "eventaggregation.dll": 6,
+    "malseclogon.exe": 6,
+    "dbgcore.dll": 5,
+    "mimikatz.exe": 5
+  }
+}
