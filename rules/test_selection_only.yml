@@ -1,0 +1,13 @@
+title: test selection only
+id: 00000000-0000-0000-0000-000000000001
+status: test
+logsource:
+    category: process_access
+    product: windows
+detection:
+    selection:
+        TargetImage|endswith: '\lsass.exe'
+        GrantedAccess|contains:
+            - '0x1fffff'
+    condition: selection
+level: medium
