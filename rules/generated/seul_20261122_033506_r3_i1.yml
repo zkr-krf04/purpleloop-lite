@@ -1,0 +1,24 @@
+title: LSASS Memory Access via Suspicious Process
+id: 5f2a8b9c-7d3e-4e6a-b2f1-9c8d7e6f5a4b
+status: experimental
+description: Detects access to LSASS memory, often associated with credential dumping tools like Mimikatz.
+author: SOC Engineer
+logsource:
+    product: windows
+    category: process_access
+detection:
+    selection_target:
+        TargetImage: '*\lsass.exe'
+    selection_access:
+        GrantedAccess:
+            - 0x1010
+            - 0x1000
+            - 0x1410
+            - 0x1fffff
+            - 0x143a
+    filter_common:
+        SourceImage:
+            - '*\svchost.exe'
+            - '*\csrss.exe'
+    condition: selection_target and selection_access and not filter_common
+level: high

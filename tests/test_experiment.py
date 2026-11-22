@@ -132,3 +132,15 @@ def test_resume():
     a = ex.Attempt(1, 1, prompt_tokens=10, output_tokens=5, valid=True, pos_detected=2, pos_total=2, neg_flagged=0)
     s = ex.summarize_runs([[a]])
     assert s["succes_complets"] == 1 and s["jetons_entree"] == 10
+
+
+def test_ambigus_comptes_pour_information_sans_effet_sur_le_score(tmp_path):
+    c = ctx(tmp_path)
+    c.amb_ids = ["A1", "A2"]
+    def ev(path, ids):
+        return {i: {"alertes": 1 if i in ("X1", "A1") else 0} for i in ids}
+    a = ex.run_attempt(FakeLLM([rule("0x1010")]), c, 1, 1, "p", ev)
+    assert a.amb_flagged == 1 and a.amb_total == 2
+    assert "A1" not in " ".join(ex.build_feedback(a, c))
+    assert ex.score_key(a) == ex.score_key(ex.Attempt(1, 1, valid=True, pos_detected=1, pos_total=2,
+                                                       neg_flagged=0))

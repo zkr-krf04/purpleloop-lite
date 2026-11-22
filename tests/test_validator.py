@@ -103,3 +103,19 @@ def test_extract_yaml():
 def test_feedback_pour_le_llm():
     r = check(GOOD.replace("endswith", "endswithh"))
     assert r.feedback().startswith("- ")
+
+
+def test_hexadecimal_sans_guillemets_refuse():
+    bad = GOOD.replace("      - '0x1010'\n      - '0x1410'", "      - 0x1010\n      - 0x1410")
+    r = check(bad)
+    assert not r.ok
+    assert any("GrantedAccess" in e and "4112" in e and "'0x1010'" in e for e in r.errors)
+
+
+def test_hexadecimal_quote_accepte():
+    assert check(GOOD).ok
+
+
+def test_numeric_values():
+    d = {"a": {"X|contains": [1, "y"]}, "b": [{"Z": 2.5}, {"W": True}], "condition": "a"}
+    assert v.numeric_values(d) == [("X", 1), ("Z", 2.5)]

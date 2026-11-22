@@ -40,6 +40,7 @@ class Context:
     rules_dir: Path
     tag: str
     technique: dict = field(default_factory=lambda: prompts.TECHNIQUE_T1003_001)
+    amb_ids: list = field(default_factory=list)  # information seulement, jamais dans le score
 
 
 @dataclass
@@ -60,6 +61,8 @@ class Attempt:
     missed: list = field(default_factory=list)
     neg_flagged: int | None = None
     neg_total: int = 0
+    amb_flagged: int | None = None  # fichiers ambigus avec alerte (non etiquetes)
+    amb_total: int = 0
     rule_file: str | None = None
 
 
@@ -115,7 +118,8 @@ def run_attempt(client, ctx: Context, run: int, it: int, prompt: str, evaluate_f
     a = Attempt(run=run, iteration=it, prompt_tokens=reply.prompt_tokens,
                 output_tokens=reply.output_tokens, seconds=reply.seconds,
                 raw=reply.text, yaml=yaml_text, valid=v.ok, errors=v.errors,
-                warnings=v.warnings, pos_total=len(ctx.pos_ids), neg_total=len(ctx.neg_ids))
+                warnings=v.warnings, pos_total=len(ctx.pos_ids), neg_total=len(ctx.neg_ids),
+                amb_total=len(ctx.amb_ids))
     if not v.ok:
         return a
 
@@ -138,6 +142,10 @@ def run_attempt(client, ctx: Context, run: int, it: int, prompt: str, evaluate_f
             a.chainsaw_error = n_err[0][:300]
             return a
         a.neg_flagged = sum(1 for r in neg.values() if r["alertes"] > 0)
+    if a.pos_detected > 0 and ctx.amb_ids:
+        amb = evaluate_fn(path, ctx.amb_ids)
+        if all("alertes" in r for r in amb.values()):
+            a.amb_flagged = sum(1 for r in amb.values() if r["alertes"] > 0)
     return a
 
 
@@ -166,14 +174,15 @@ def best_of(attempts: list) -> Attempt:
 
 
 def load_dev_context(chainsaw: Path, with_negatives: bool, tag: str) -> Context:
+    manifest = loader.load_manifest()
     split = json.loads(loader.SPLIT_FILE.read_text(encoding="utf-8"))
     pos_ids = list(split["dev"]["echantillons"])
     events = {sid: loader.lsass_access_events(loader.run_search(chainsaw, loader.NEUTRAL_DIR / f"{sid}.evtx"))
               for sid in pos_ids}
-    neg_ids = ([s.id for s in loader.load_manifest() if s.role == evaluator.ROLE_NEGATIF]
-               if with_negatives else [])
+    neg_ids = [s.id for s in manifest if s.role == evaluator.ROLE_NEGATIF] if with_negatives else []
+    amb_ids = [s.id for s in manifest if s.role == "ambigu_exclu"]
     return Context(inventory=loader.build_inventory(events), events=events, pos_ids=pos_ids,
-                   neg_ids=neg_ids, rules_dir=RULES_DIR, tag=tag)
+                   neg_ids=neg_ids, rules_dir=RULES_DIR, tag=tag, amb_ids=amb_ids)
 
 
 def summarize_runs(all_runs: list) -> dict:
@@ -186,7 +195,8 @@ def summarize_runs(all_runs: list) -> dict:
         "succes_complets": sum(1 for b in bests if is_success(b)),
         "meilleur_par_essai": [
             {"essai": b.run, "iteration": b.iteration, "valide": b.valid,
-             "detectes": b.pos_detected, "sur": b.pos_total, "faux_positifs": b.neg_flagged}
+             "detectes": b.pos_detected, "sur": b.pos_total, "faux_positifs": b.neg_flagged,
+             "ambigus_avec_alerte": b.amb_flagged, "ambigus_sur": b.amb_total}
             for b in bests],
         "jetons_entree": sum(a.prompt_tokens or 0 for a in flat),
         "jetons_sortie": sum(a.output_tokens or 0 for a in flat),
@@ -241,7 +251,8 @@ def main(argv=None) -> int:
     print(f"mode={args.mode} modele={client.model} requetes={budget.used} statut={status}")
     for b in summary.get("meilleur_par_essai", []):
         print(f"  essai {b['essai']} (iteration {b['iteration']}) : valide={b['valide']} "
-              f"detectes={b['detectes']}/{b['sur']} faux_positifs={b['faux_positifs']}")
+              f"detectes={b['detectes']}/{b['sur']} faux_positifs={b['faux_positifs']} "
+              f"ambigus_avec_alerte={b['ambigus_avec_alerte']}/{b['ambigus_sur']} (information)")
     print(f"Ecrit : {out}")
     return 0 if status == "ok" else 2
 

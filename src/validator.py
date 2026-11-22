@@ -9,7 +9,8 @@ Controles :
   2. pySigma : structure de la regle, modificateurs, UUID, niveau... et analyse
      explicite de la condition (pySigma 2.x ne la verifie pas dans .errors) ;
   3. logsource attendue pour la technique ;
-  4. champs utilises : presents dans l'inventaire du dev et pas trop rares
+  4. valeurs numeriques non quotees (0x1010 serait lu comme l'entier 4112) ;
+  5. champs utilises : presents dans l'inventaire du dev et pas trop rares
      (un champ absent d'un evenement peut bloquer Chainsaw : risque R2).
 """
 from __future__ import annotations
@@ -61,6 +62,26 @@ def fields_used(detection: dict) -> list:
             if isinstance(item, dict):
                 names.update(str(k).split("|")[0] for k in item)
     return sorted(names)
+
+
+def numeric_values(detection: dict) -> list:
+    """(champ, valeur) dont la valeur est un entier ou un flottant YAML.
+
+    Piege frequent : 0x1010 sans guillemets est lu comme l'entier 4112, que
+    pySigma accepte mais qui ne correspond jamais a la chaine "0x1010" du journal.
+    """
+    found = []
+    for key, block in detection.items():
+        if key in _RESERVED:
+            continue
+        for item in (block if isinstance(block, list) else [block]):
+            if not isinstance(item, dict):
+                continue
+            for name, value in item.items():
+                for v in (value if isinstance(value, list) else [value]):
+                    if isinstance(v, (int, float)) and not isinstance(v, bool):
+                        found.append((str(name).split("|")[0], v))
+    return found
 
 
 def _check_fields(names, inventory, min_coverage, errors, warnings):
@@ -124,6 +145,10 @@ def validate_rule(
 
     detection = doc.get("detection")
     used = fields_used(detection) if isinstance(detection, dict) else []
+    if isinstance(detection, dict):
+        for name, value in numeric_values(detection):
+            hint = f" (ecris '{hex(value)}' entre guillemets si c'etait une valeur hexadecimale)" if isinstance(value, int) else ""
+            errors.append(f"Valeur numerique non quotee pour '{name}' : {value}{hint}")
     if inventory is not None:
         _check_fields(used, inventory, min_coverage, errors, warnings)
 
