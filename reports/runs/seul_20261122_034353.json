@@ -1,0 +1,204 @@
+{
+  "date": "2026-11-22T03:45:03+00:00",
+  "mode": "seul",
+  "modele": "gemini-3.1-flash-lite",
+  "temperature": 0.4,
+  "essais_demandes": 5,
+  "iterations_max": 5,
+  "requetes_utilisees": 5,
+  "statut": "ok",
+  "dev": {
+    "positifs": [
+      "X017",
+      "X037",
+      "X043",
+      "X047",
+      "X051",
+      "X057"
+    ],
+    "negatifs": 263
+  },
+  "resume": {
+    "essais": 5,
+    "tentatives": 5,
+    "regles_valides": 5,
+    "succes_complets": 3,
+    "meilleur_par_essai": [
+      {
+        "essai": 1,
+        "iteration": 1,
+        "valide": true,
+        "detectes": 6,
+        "sur": 6,
+        "faux_positifs": 0,
+        "ambigus_avec_alerte": 3,
+        "ambigus_sur": 4
+      },
+      {
+        "essai": 2,
+        "iteration": 1,
+        "valide": true,
+        "detectes": 4,
+        "sur": 6,
+        "faux_positifs": 0,
+        "ambigus_avec_alerte": 2,
+        "ambigus_sur": 4
+      },
+      {
+        "essai": 3,
+        "iteration": 1,
+        "valide": true,
+        "detectes": 6,
+        "sur": 6,
+        "faux_positifs": 0,
+        "ambigus_avec_alerte": 3,
+        "ambigus_sur": 4
+      },
+      {
+        "essai": 4,
+        "iteration": 1,
+        "valide": true,
+        "detectes": 4,
+        "sur": 6,
+        "faux_positifs": 0,
+        "ambigus_avec_alerte": 2,
+        "ambigus_sur": 4
+      },
+      {
+        "essai": 5,
+        "iteration": 1,
+        "valide": true,
+        "detectes": 6,
+        "sur": 6,
+        "faux_positifs": 0,
+        "ambigus_avec_alerte": 3,
+        "ambigus_sur": 4
+      }
+    ],
+    "jetons_entree": 3035,
+    "jetons_sortie": 1234
+  },
+  "essais": [
+    [
+      {
+        "run": 1,
+        "iteration": 1,
+        "prompt_tokens": 607,
+        "output_tokens": 259,
+        "seconds": 2.704,
+        "raw": "```yaml\ntitle: LSASS Memory Access via Suspicious Process\nid: 5f2a8c3e-9b4d-4e12-a1f7-3c8a9b2d5e6f\nstatus: experimental\ndescription: Detects process access to lsass.exe with high-privilege access masks often associated with credential dumping tools.\nauthor: SOC Detection Engineer\nlogsource:\n    product: windows\n    category: process_access\ndetection:\n    selection_target:\n        TargetImage: '*\\lsass.exe'\n    selection_access:\n        GrantedAccess:\n            - '0x1010'\n            - '0x1000'\n            - '0x1410'\n            - '0x1fffff'\n            - '0x143a'\n    filter_system:\n        SourceImage:\n            - 'C:\\Windows\\System32\\svchost.exe'\n            - 'C:\\Windows\\System32\\csrss.exe'\n    condition: selection_target and selection_access and not filter_system\nlevel: high\n```",
+        "yaml": "title: LSASS Memory Access via Suspicious Process\nid: 5f2a8c3e-9b4d-4e12-a1f7-3c8a9b2d5e6f\nstatus: experimental\ndescription: Detects process access to lsass.exe with high-privilege access masks often associated with credential dumping tools.\nauthor: SOC Detection Engineer\nlogsource:\n    product: windows\n    category: process_access\ndetection:\n    selection_target:\n        TargetImage: '*\\lsass.exe'\n    selection_access:\n        GrantedAccess:\n            - '0x1010'\n            - '0x1000'\n            - '0x1410'\n            - '0x1fffff'\n            - '0x143a'\n    filter_system:\n        SourceImage:\n            - 'C:\\Windows\\System32\\svchost.exe'\n            - 'C:\\Windows\\System32\\csrss.exe'\n    condition: selection_target and selection_access and not filter_system\nlevel: high",
+        "valid": true,
+        "errors": [],
+        "warnings": [],
+        "chainsaw_error": null,
+        "pos_detected": 6,
+        "pos_total": 6,
+        "missed": [],
+        "neg_flagged": 0,
+        "neg_total": 263,
+        "amb_flagged": 3,
+        "amb_total": 4,
+        "rule_file": "rules\\generated\\seul_20261122_034353_r1_i1.yml"
+      }
+    ],
+    [
+      {
+        "run": 2,
+        "iteration": 1,
+        "prompt_tokens": 607,
+        "output_tokens": 223,
+        "seconds": 1.949,
+        "raw": "```yaml\ntitle: LSASS Memory Access via Suspicious Process\nid: 5a2d8e4b-9f1c-4b8a-8d3e-9e7f6a5b4c3d\nstatus: experimental\ndescription: Detects access to LSASS memory, often associated with credential dumping tools.\nlogsource:\n    product: windows\n    category: process_access\ndetection:\n    selection_target:\n        TargetImage: '*\\lsass.exe'\n    selection_access:\n        GrantedAccess:\n            - '0x1fffff'\n            - '0x1410'\n            - '0x143a'\n    filter_system:\n        SourceImage:\n            - 'C:\\Windows\\system32\\svchost.exe'\n            - 'C:\\Windows\\system32\\csrss.exe'\n    condition: selection_target and selection_access and not filter_system\nlevel: high\n```",
+        "yaml": "title: LSASS Memory Access via Suspicious Process\nid: 5a2d8e4b-9f1c-4b8a-8d3e-9e7f6a5b4c3d\nstatus: experimental\ndescription: Detects access to LSASS memory, often associated with credential dumping tools.\nlogsource:\n    product: windows\n    category: process_access\ndetection:\n    selection_target:\n        TargetImage: '*\\lsass.exe'\n    selection_access:\n        GrantedAccess:\n            - '0x1fffff'\n            - '0x1410'\n            - '0x143a'\n    filter_system:\n        SourceImage:\n            - 'C:\\Windows\\system32\\svchost.exe'\n            - 'C:\\Windows\\system32\\csrss.exe'\n    condition: selection_target and selection_access and not filter_system\nlevel: high",
+        "valid": true,
+        "errors": [],
+        "warnings": [],
+        "chainsaw_error": null,
+        "pos_detected": 4,
+        "pos_total": 6,
+        "missed": [
+          "X017",
+          "X043"
+        ],
+        "neg_flagged": 0,
+        "neg_total": 263,
+        "amb_flagged": 2,
+        "amb_total": 4,
+        "rule_file": "rules\\generated\\seul_20261122_034353_r2_i1.yml"
+      }
+    ],
+    [
+      {
+        "run": 3,
+        "iteration": 1,
+        "prompt_tokens": 607,
+        "output_tokens": 252,
+        "seconds": 4.431,
+        "raw": "```yaml\ntitle: LSASS Memory Access via Suspicious Process\nid: 5a8e2d44-9b1c-4b3e-8f2a-7c9d6e5a4b21\nstatus: experimental\ndescription: Detects process access to lsass.exe with high-privilege access masks often associated with credential dumping.\nlogsource:\n    product: windows\n    category: process_access\ndetection:\n    selection_target:\n        TargetImage: '*\\lsass.exe'\n    selection_access:\n        GrantedAccess:\n            - '0x1010'\n            - '0x1000'\n            - '0x1410'\n            - '0x1fffff'\n            - '0x143a'\n    filter_common:\n        SourceImage:\n            - 'C:\\Windows\\System32\\svchost.exe'\n            - 'C:\\Windows\\System32\\csrss.exe'\n    condition: selection_target and selection_access and not filter_common\nlevel: high\n```",
+        "yaml": "title: LSASS Memory Access via Suspicious Process\nid: 5a8e2d44-9b1c-4b3e-8f2a-7c9d6e5a4b21\nstatus: experimental\ndescription: Detects process access to lsass.exe with high-privilege access masks often associated with credential dumping.\nlogsource:\n    product: windows\n    category: process_access\ndetection:\n    selection_target:\n        TargetImage: '*\\lsass.exe'\n    selection_access:\n        GrantedAccess:\n            - '0x1010'\n            - '0x1000'\n            - '0x1410'\n            - '0x1fffff'\n            - '0x143a'\n    filter_common:\n        SourceImage:\n            - 'C:\\Windows\\System32\\svchost.exe'\n            - 'C:\\Windows\\System32\\csrss.exe'\n    condition: selection_target and selection_access and not filter_common\nlevel: high",
+        "valid": true,
+        "errors": [],
+        "warnings": [],
+        "chainsaw_error": null,
+        "pos_detected": 6,
+        "pos_total": 6,
+        "missed": [],
+        "neg_flagged": 0,
+        "neg_total": 263,
+        "amb_flagged": 3,
+        "amb_total": 4,
+        "rule_file": "rules\\generated\\seul_20261122_034353_r3_i1.yml"
+      }
+    ],
+    [
+      {
+        "run": 4,
+        "iteration": 1,
+        "prompt_tokens": 607,
+        "output_tokens": 241,
+        "seconds": 1.353,
+        "raw": "```yaml\ntitle: LSASS Memory Access via Suspicious Process\nid: 5a2d8e4b-9c3f-4e12-8a7c-1f5b6d9a0c32\nstatus: experimental\ndescription: Detects process access to lsass.exe with high-privilege access masks often associated with credential dumping tools.\nauthor: SOC Engineer\nlogsource:\n    product: windows\n    category: process_access\ndetection:\n    selection_target:\n        TargetImage|endswith: '\\lsass.exe'\n    selection_access:\n        GrantedAccess|contains:\n            - '0x1fffff'\n            - '0x1410'\n            - '0x143a'\n    filter_system:\n        SourceImage|startswith:\n            - 'C:\\Windows\\System32\\svchost.exe'\n            - 'C:\\Windows\\system32\\csrss.exe'\n    condition: selection_target and selection_access and not filter_system\nlevel: high\n```",
+        "yaml": "title: LSASS Memory Access via Suspicious Process\nid: 5a2d8e4b-9c3f-4e12-8a7c-1f5b6d9a0c32\nstatus: experimental\ndescription: Detects process access to lsass.exe with high-privilege access masks often associated with credential dumping tools.\nauthor: SOC Engineer\nlogsource:\n    product: windows\n    category: process_access\ndetection:\n    selection_target:\n        TargetImage|endswith: '\\lsass.exe'\n    selection_access:\n        GrantedAccess|contains:\n            - '0x1fffff'\n            - '0x1410'\n            - '0x143a'\n    filter_system:\n        SourceImage|startswith:\n            - 'C:\\Windows\\System32\\svchost.exe'\n            - 'C:\\Windows\\system32\\csrss.exe'\n    condition: selection_target and selection_access and not filter_system\nlevel: high",
+        "valid": true,
+        "errors": [],
+        "warnings": [],
+        "chainsaw_error": null,
+        "pos_detected": 4,
+        "pos_total": 6,
+        "missed": [
+          "X017",
+          "X043"
+        ],
+        "neg_flagged": 0,
+        "neg_total": 263,
+        "amb_flagged": 2,
+        "amb_total": 4,
+        "rule_file": "rules\\generated\\seul_20261122_034353_r4_i1.yml"
+      }
+    ],
+    [
+      {
+        "run": 5,
+        "iteration": 1,
+        "prompt_tokens": 607,
+        "output_tokens": 259,
+        "seconds": 2.24,
+        "raw": "```yaml\ntitle: LSASS Memory Access via Suspicious Process\nid: 5a2d8e4b-7c9f-4e3a-9b2d-1a8c7f6e5d4a\nstatus: experimental\ndescription: Detects process access to lsass.exe with high-privilege access masks often associated with credential dumping tools.\nauthor: SOC Detection Engineer\nlogsource:\n    product: windows\n    category: process_access\ndetection:\n    selection_target:\n        TargetImage: '*\\lsass.exe'\n    selection_access:\n        GrantedAccess:\n            - '0x1010'\n            - '0x1000'\n            - '0x1410'\n            - '0x1fffff'\n            - '0x143a'\n    filter_system:\n        SourceImage:\n            - 'C:\\Windows\\system32\\svchost.exe'\n            - 'C:\\Windows\\system32\\csrss.exe'\n    condition: selection_target and selection_access and not filter_system\nlevel: high\n```",
+        "yaml": "title: LSASS Memory Access via Suspicious Process\nid: 5a2d8e4b-7c9f-4e3a-9b2d-1a8c7f6e5d4a\nstatus: experimental\ndescription: Detects process access to lsass.exe with high-privilege access masks often associated with credential dumping tools.\nauthor: SOC Detection Engineer\nlogsource:\n    product: windows\n    category: process_access\ndetection:\n    selection_target:\n        TargetImage: '*\\lsass.exe'\n    selection_access:\n        GrantedAccess:\n            - '0x1010'\n            - '0x1000'\n            - '0x1410'\n            - '0x1fffff'\n            - '0x143a'\n    filter_system:\n        SourceImage:\n            - 'C:\\Windows\\system32\\svchost.exe'\n            - 'C:\\Windows\\system32\\csrss.exe'\n    condition: selection_target and selection_access and not filter_system\nlevel: high",
+        "valid": true,
+        "errors": [],
+        "warnings": [],
+        "chainsaw_error": null,
+        "pos_detected": 6,
+        "pos_total": 6,
+        "missed": [],
+        "neg_flagged": 0,
+        "neg_total": 263,
+        "amb_flagged": 3,
+        "amb_total": 4,
+        "rule_file": "rules\\generated\\seul_20261122_034353_r5_i1.yml"
+      }
+    ]
+  ]
+}
