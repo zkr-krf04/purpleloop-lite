@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-09T12:00:17+00:00",
+  "regle": "rules\\generated\\seul_20261209_111906_r2_i1.yml",
+  "regle_sha256": "986b50d642442fd0096d493333cddd8fbf7e8d78b7492650d1ecb835c762c367",
+  "scope": "dev",
+  "positifs": {
+    "resultats": {
+      "X017": {
+        "alertes": 0
+      },
+      "X037": {
+        "alertes": 2
+      },
+      "X043": {
+        "alertes": 0
+      },
+      "X047": {
+        "alertes": 1
+      },
+      "X051": {
+        "alertes": 1
+      },
+      "X057": {
+        "alertes": 1
+      }
+    },
+    "resume": {
+      "fichiers": 6,
+      "fichiers_avec_alerte": 4,
+      "alertes_total": 5,
+      "erreurs": 0
+    }
+  }
+}
