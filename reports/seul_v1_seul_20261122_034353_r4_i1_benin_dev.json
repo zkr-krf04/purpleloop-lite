@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-09T11:00:54+00:00",
+  "regle": "C:\\Users\\karaf\\Documents\\purpleloop-lite\\rules\\generated\\seul_20261122_034353_r4_i1.yml",
+  "regle_sha256": "32c59410e3eb5073ea2904b473cd58806ce67bd5fc6c89ed7a2ef625e086c2cb",
+  "scope": "dev",
+  "positifs": {
+    "resultats": {
+      "X017": {
+        "alertes": 0
+      },
+      "X037": {
+        "alertes": 2
+      },
+      "X043": {
+        "alertes": 0
+      },
+      "X047": {
+        "alertes": 1
+      },
+      "X051": {
+        "alertes": 1
+      },
+      "X057": {
+        "alertes": 1
+      }
+    },
+    "resume": {
+      "fichiers": 6,
+      "fichiers_avec_alerte": 4,
+      "alertes_total": 5,
+      "erreurs": 0
+    }
+  },
+  "benin": {
+    "fichiers": {
+      "dev": {
+        "alertes": 0,
+        "evenements": 55945,
+        "acces_lsass": 4631
+      }
+    },
+    "alertes": 0,
+    "evenements": 55945,
+    "acces_lsass": 4631,
+    "pour_10000_evenements": 0.0,
+    "pour_100_acces": 0.0,
+    "masques_en_alerte": {}
+  }
+}

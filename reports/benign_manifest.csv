@@ -1,4 +1,4 @@
 ﻿"Id","Machine","Fichier","Evenements","Sha256","Debut","Fin","Config","Evenement10","Role"
 "A","zakaria","zakaria_A.evtx","98108","55BFFF4093743951F79C82A9870DF8F976D756EFE06A7ADAFB738DE97039577E","2026-11-21T22:33Z","2026-11-22T03:54Z","sysmonconfig-export.xml","non","hors_T1003"
-"dev","zakaria","data\benign\zakaria_dev.evtx","55945","79B79CF7F58229E2364C57A42E3D3C69D8AB22E87C1D5BE0BEF0EA2F5501966F","2026-11-22T03:56:41Z","2026-11-28T00:00:00Z","sysmonconfig-export.xml","","dev"
-"test","zakaria","data\benign\zakaria_test.evtx","106290","7ABE18D39BB45083D7CA1BD0A7A962672A3DED15A723274D01EC3E9B2893BE94","2026-11-28T00:00:00Z","2026-12-04T22:58:49Z","sysmonconfig-export.xml","","test"
+"dev","zakaria","zakaria_dev.evtx","55945","79B79CF7F58229E2364C57A42E3D3C69D8AB22E87C1D5BE0BEF0EA2F5501966F","2026-11-22T03:56:41Z","2026-11-28T00:00:00Z","sysmonconfig-export.xml","","dev"
+"test","zakaria","zakaria_test.evtx","106290","7ABE18D39BB45083D7CA1BD0A7A962672A3DED15A723274D01EC3E9B2893BE94","2026-11-28T00:00:00Z","2026-12-04T22:58:49Z","sysmonconfig-export.xml","","test"
