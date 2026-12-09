@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-09T11:36:15+00:00",
+  "mode": "boucle",
+  "modele": "gemini-3.1-flash-lite",
+  "temperature": 0.4,
+  "essais_demandes": 5,
+  "iterations_max": 5,
+  "requetes_utilisees": 3,
+  "statut": "interrompu : Echec apres 3 tentatives (code 503) : quota ou service indisponible",
+  "dev": {
+    "positifs": [
+      "X017",
+      "X037",
+      "X043",
+      "X047",
+      "X051",
+      "X057"
+    ],
+    "negatifs": 263
+  },
+  "resume": {},
+  "essais": []
+}
