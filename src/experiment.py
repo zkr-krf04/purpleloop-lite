@@ -21,6 +21,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
+import benign
 import evaluator
 import llm
 import loader
@@ -41,6 +42,8 @@ class Context:
     tag: str
     technique: dict = field(default_factory=lambda: prompts.TECHNIQUE_T1003_001)
     amb_ids: list = field(default_factory=list)  # information seulement, jamais dans le score
+    benign_eval: object = None        # fonction chemin_de_regle -> resultat sur le corpus benin DEV
+    fp_max_per_100: float = 1.0       # PROVISOIRE : a fixer apres les mesures de reference
 
 
 @dataclass
@@ -63,19 +66,24 @@ class Attempt:
     neg_total: int = 0
     amb_flagged: int | None = None  # fichiers ambigus avec alerte (non etiquetes)
     amb_total: int = 0
+    ben_alertes: int | None = None   # corpus benin DEV
+    ben_per_100: float | None = None
+    ben_per_10k: float | None = None
+    ben_masks: dict = field(default_factory=dict)
+    ben_ok: bool | None = None
     rule_file: str | None = None
 
 
 def score_key(a: Attempt) -> tuple:
-    """Zero faux positif d'abord, puis detection, puis moins de faux positifs."""
+    """Sous le seuil de faux positifs d'abord, puis detection, puis moins de faux positifs."""
     usable = a.valid and a.chainsaw_error is None
-    zero_fp = a.neg_flagged in (0, None)
-    return (usable, zero_fp, a.pos_detected or 0, -(a.neg_flagged or 0))
+    zero_fp = a.neg_flagged in (0, None) and a.ben_ok is not False
+    return (usable, zero_fp, a.pos_detected or 0, -(a.ben_per_100 or 0.0), -(a.neg_flagged or 0))
 
 
 def is_success(a: Attempt) -> bool:
     return (a.valid and a.chainsaw_error is None and a.pos_total > 0
-            and a.pos_detected == a.pos_total and a.neg_flagged == 0)
+            and a.pos_detected == a.pos_total and a.neg_flagged == 0 and a.ben_ok is not False)
 
 
 def describe_events(events: list) -> str:
@@ -105,6 +113,12 @@ def build_feedback(a: Attempt, ctx: Context) -> list:
     if a.neg_flagged:
         lines.append(f"{a.neg_flagged}/{a.neg_total} fichiers d'autres techniques declenchent une alerte : "
                      "la regle est trop large (faux positifs).")
+    if a.ben_alertes:
+        masks = ", ".join(f"{k} ({v})" for k, v in a.ben_masks.items()) or "?"
+        lines.append(f"{a.ben_alertes} alertes sur le corpus benin de developpement "
+                     f"({a.ben_per_100} pour 100 acces a LSASS ; limite {ctx.fp_max_per_100}) ; "
+                     f"masques GrantedAccess des evenements en alerte : {masks}. "
+                     "Ce sont des evenements normaux : la regle est trop large pour eux.")
     if a.pos_detected == 0:
         lines.append("Aucune alerte : verifie les valeurs des champs et la condition.")
     lines += [f"Avertissement : {w}" for w in a.warnings]
@@ -142,6 +156,16 @@ def run_attempt(client, ctx: Context, run: int, it: int, prompt: str, evaluate_f
             a.chainsaw_error = n_err[0][:300]
             return a
         a.neg_flagged = sum(1 for r in neg.values() if r["alertes"] > 0)
+    if a.pos_detected > 0 and ctx.benign_eval is not None:
+        ben = ctx.benign_eval(path)
+        if "erreur" in ben:
+            a.chainsaw_error = str(ben["erreur"])[:300]
+            return a
+        a.ben_alertes = ben["alertes"]
+        a.ben_per_100 = ben["pour_100_acces"]
+        a.ben_per_10k = ben["pour_10000_evenements"]
+        a.ben_masks = ben["masques_en_alerte"]
+        a.ben_ok = (a.ben_per_100 or 0.0) <= ctx.fp_max_per_100
     if a.pos_detected > 0 and ctx.amb_ids:
         amb = evaluate_fn(path, ctx.amb_ids)
         if all("alertes" in r for r in amb.values()):
@@ -173,7 +197,8 @@ def best_of(attempts: list) -> Attempt:
     return max(attempts, key=score_key)
 
 
-def load_dev_context(chainsaw: Path, with_negatives: bool, tag: str) -> Context:
+def load_dev_context(chainsaw: Path, with_negatives: bool, tag: str, mapping: Path | None = None,
+                     with_benign: bool = False, fp_max: float = 1.0) -> Context:
     manifest = loader.load_manifest()
     split = json.loads(loader.SPLIT_FILE.read_text(encoding="utf-8"))
     pos_ids = list(split["dev"]["echantillons"])
@@ -181,8 +206,13 @@ def load_dev_context(chainsaw: Path, with_negatives: bool, tag: str) -> Context:
               for sid in pos_ids}
     neg_ids = [s.id for s in manifest if s.role == evaluator.ROLE_NEGATIF] if with_negatives else []
     amb_ids = [s.id for s in manifest if s.role == "ambigu_exclu"]
+    benign_eval = None
+    if with_benign:
+        files = benign.load_benign("dev")  # le corpus benin de TEST n'est jamais charge ici
+        benign_eval = lambda path: benign.evaluate_benign(path, files, chainsaw, mapping)  # noqa: E731
     return Context(inventory=loader.build_inventory(events), events=events, pos_ids=pos_ids,
-                   neg_ids=neg_ids, rules_dir=RULES_DIR, tag=tag, amb_ids=amb_ids)
+                   neg_ids=neg_ids, rules_dir=RULES_DIR, tag=tag, amb_ids=amb_ids,
+                   benign_eval=benign_eval, fp_max_per_100=fp_max)
 
 
 def summarize_runs(all_runs: list) -> dict:
@@ -196,7 +226,9 @@ def summarize_runs(all_runs: list) -> dict:
         "meilleur_par_essai": [
             {"essai": b.run, "iteration": b.iteration, "valide": b.valid,
              "detectes": b.pos_detected, "sur": b.pos_total, "faux_positifs": b.neg_flagged,
-             "ambigus_avec_alerte": b.amb_flagged, "ambigus_sur": b.amb_total}
+             "ambigus_avec_alerte": b.amb_flagged, "ambigus_sur": b.amb_total,
+             "benin_alertes": b.ben_alertes, "benin_pour_100_acces": b.ben_per_100,
+             "benin_pour_10000_evenements": b.ben_per_10k, "benin_sous_le_seuil": b.ben_ok}
             for b in bests],
         "jetons_entree": sum(a.prompt_tokens or 0 for a in flat),
         "jetons_sortie": sum(a.output_tokens or 0 for a in flat),
@@ -212,6 +244,9 @@ def main(argv=None) -> int:
     p.add_argument("--temperature", type=float, default=0.4)
     p.add_argument("--model", default=None)
     p.add_argument("--no-negatives", action="store_true")
+    p.add_argument("--no-benign", action="store_true", help="ignore le corpus benin de dev")
+    p.add_argument("--max-fp-per-100", type=float, default=1.0,
+                   help="seuil PROVISOIRE d'alertes benignes pour 100 acces a LSASS")
     p.add_argument("--chainsaw", default=None)
     p.add_argument("--mapping", default=str(evaluator.DEFAULT_MAPPING))
     args = p.parse_args(argv)
@@ -219,7 +254,8 @@ def main(argv=None) -> int:
     llm.load_dotenv_minimal(loader.ROOT / ".env")
     tag = f"{args.mode}_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}"
     chainsaw = loader.find_chainsaw(args.chainsaw)
-    ctx = load_dev_context(chainsaw, not args.no_negatives, tag)
+    ctx = load_dev_context(chainsaw, not args.no_negatives, tag, Path(args.mapping),
+                           not args.no_benign, args.max_fp_per_100)
     evaluate_fn = functools.partial(evaluator.evaluate, chainsaw=chainsaw, mapping=Path(args.mapping))
     budget = llm.RequestBudget(args.max_requests)
     client = llm.GeminiClient(budget, model=args.model, temperature=args.temperature)
@@ -252,7 +288,8 @@ def main(argv=None) -> int:
     for b in summary.get("meilleur_par_essai", []):
         print(f"  essai {b['essai']} (iteration {b['iteration']}) : valide={b['valide']} "
               f"detectes={b['detectes']}/{b['sur']} faux_positifs={b['faux_positifs']} "
-              f"ambigus_avec_alerte={b['ambigus_avec_alerte']}/{b['ambigus_sur']} (information)")
+              f"ambigus_avec_alerte={b['ambigus_avec_alerte']}/{b['ambigus_sur']} (information) "
+              f"benin={b['benin_alertes']} alertes ({b['benin_pour_100_acces']} pour 100 acces)")
     print(f"Ecrit : {out}")
     return 0 if status == "ok" else 2
 

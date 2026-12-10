@@ -26,9 +26,9 @@ ROLE_NEGATIF = "autre_technique"
 SUMMARY_RE = re.compile(r"(\d+) Detections found")
 
 
-def run_hunt(chainsaw: Path, evtx: Path, rule: Path, mapping: Path,
-             timeout: int = 300, runner=subprocess.run) -> int:
-    """Nombre d'alertes de 'rule' sur 'evtx'. Leve RuntimeError en cas d'erreur.
+def hunt_json(chainsaw: Path, evtx: Path, rule: Path, mapping: Path,
+              timeout: int = 300, runner=subprocess.run) -> list:
+    """Alertes (liste JSON de Chainsaw) de 'rule' sur 'evtx'. Leve RuntimeError en cas d'erreur.
 
     Le code de sortie est verifie, et le nombre d'alertes du JSON doit etre
     coherent avec la ligne de resume de Chainsaw quand elle est presente.
@@ -43,13 +43,20 @@ def run_hunt(chainsaw: Path, evtx: Path, rule: Path, mapping: Path,
         raise RuntimeError(
             f"Chainsaw code {proc.returncode} sur {evtx.name} : {proc.stderr.strip()[-300:]}"
         )
-    n = len(loader.parse_search_output(proc.stdout))
+    items = loader.parse_search_output(proc.stdout)
+    n = len(items)
     m = SUMMARY_RE.search(proc.stdout + "\n" + proc.stderr)
     if m is not None and int(m.group(1)) != n:
         raise RuntimeError(
             f"Incoherence sur {evtx.name} : JSON={n} alerte(s), resume Chainsaw={m.group(1)}"
         )
-    return n
+    return items
+
+
+def run_hunt(chainsaw: Path, evtx: Path, rule: Path, mapping: Path,
+             timeout: int = 300, runner=subprocess.run) -> int:
+    """Nombre d'alertes de 'rule' sur 'evtx'."""
+    return len(hunt_json(chainsaw, evtx, rule, mapping, timeout=timeout, runner=runner))
 
 
 def evaluate(rule: Path, ids, chainsaw: Path, mapping: Path, runner=subprocess.run) -> dict:
@@ -94,6 +101,8 @@ def main(argv=None) -> int:
     p.add_argument("--allow-test", action="store_true")
     p.add_argument("--negatives", action="store_true",
                    help="evalue aussi les fichiers d'autres techniques (controle de faux positifs)")
+    p.add_argument("--benign", action="store_true",
+                   help="evalue aussi le corpus benin du meme jeu (dev ou test)")
     p.add_argument("--chainsaw", default=None)
     p.add_argument("--mapping", default=str(DEFAULT_MAPPING))
     p.add_argument("--out", default=None)
@@ -126,6 +135,21 @@ def main(argv=None) -> int:
         print(f"negatifs : {ns['fichiers_avec_alerte']}/{ns['fichiers']} fichiers avec alerte "
               f"{flagged}, {ns['erreurs']} erreur(s)")
         n_err += ns["erreurs"]
+
+    if args.benign:
+        import benign  # import tardif : benign depend de evaluator
+
+        files = benign.load_benign(args.scope)
+        ben = benign.evaluate_benign(rule, files, chainsaw, mapping)
+        report["benin"] = ben
+        if "erreur" in ben:
+            print(f"benin {args.scope} : ERREUR {ben['erreur']}")
+            n_err += 1
+        else:
+            print(f"benin {args.scope} : {ben['alertes']} alertes sur {ben['evenements']} evenements "
+                  f"({ben['pour_10000_evenements']} pour 10000 evenements ; "
+                  f"{ben['pour_100_acces']} pour 100 acces LSASS sur {ben['acces_lsass']}) "
+                  f"masques en alerte : {ben['masques_en_alerte']}")
 
     out = Path(args.out) if args.out else loader.ROOT / "reports" / f"eval_{rule.stem}_{args.scope}.json"
     out.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")

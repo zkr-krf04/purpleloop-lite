@@ -3,3 +3,6 @@ data/
 tools/
 .env
 __pycache__/
+
+.pytest_tmp/
+.pytest_cache/

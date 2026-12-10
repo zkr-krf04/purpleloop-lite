@@ -73,7 +73,7 @@ class GeminiClient:
         model: str | None = None,
         temperature: float = 0.2,
         max_output_tokens: int = 2048,
-        timeout_s: int = 60,
+        timeout_s: int = 120,
         max_attempts: int = 3,
         backoff_s: float = 2.0,
         sdk_client=None,
@@ -111,7 +111,13 @@ class GeminiClient:
     @staticmethod
     def _retryable(exc: Exception) -> bool:
         code = getattr(exc, "code", None)
-        return isinstance(code, int) and (code == 429 or code >= 500)
+        if isinstance(code, int):
+            return code == 429 or code >= 500
+        # delai depasse ou coupure reseau : panne passagere, on reessaie
+        name = exc.__class__.__name__
+        return (isinstance(exc, (TimeoutError, ConnectionError))
+                or "timed out" in str(exc).lower()
+                or name in ("ReadTimeout", "ConnectTimeout", "TimeoutException", "ConnectError"))
 
     def generate(self, system: str, prompt: str) -> LLMReply:
         config = self._config(system)

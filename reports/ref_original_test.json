@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-09T12:19:04+00:00",
+  "regle": "rules\\ref_T1003.yml",
+  "regle_sha256": "653d00d75ea4d386ba659769e92ba181b080d7838eaef3a8896d64276803da44",
+  "scope": "test",
+  "positifs": {
+    "resultats": {
+      "X027": {
+        "alertes": 0
+      },
+      "X041": {
+        "alertes": 0
+      },
+      "X042": {
+        "alertes": 0
+      },
+      "X046": {
+        "alertes": 0
+      }
+    },
+    "resume": {
+      "fichiers": 4,
+      "fichiers_avec_alerte": 0,
+      "alertes_total": 0,
+      "erreurs": 0
+    }
+  },
+  "benin": {
+    "fichiers": {
+      "test": {
+        "alertes": 0,
+        "evenements": 106290,
+        "acces_lsass": 4708
+      }
+    },
+    "alertes": 0,
+    "evenements": 106290,
+    "acces_lsass": 4708,
+    "pour_10000_evenements": 0.0,
+    "pour_100_acces": 0.0,
+    "masques_en_alerte": {}
+  }
+}

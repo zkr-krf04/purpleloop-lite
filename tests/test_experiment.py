@@ -144,3 +144,54 @@ def test_ambigus_comptes_pour_information_sans_effet_sur_le_score(tmp_path):
     assert "A1" not in " ".join(ex.build_feedback(a, c))
     assert ex.score_key(a) == ex.score_key(ex.Attempt(1, 1, valid=True, pos_detected=1, pos_total=2,
                                                        neg_flagged=0))
+
+
+def ben_result(alertes, per_100, masks=None):
+    return {"alertes": alertes, "pour_100_acces": per_100, "pour_10000_evenements": 1.0,
+            "masques_en_alerte": masks or {}}
+
+
+def test_benin_au_dessus_du_seuil_penalise_et_alimente_le_retour(tmp_path):
+    c = ctx(tmp_path)
+    c.benign_eval = lambda path: ben_result(5, 16.1, {"0x1000": 5})
+    ev = evaluator_fake({"0x1010": (("X1", "X2"), ())})
+    a = ex.run_attempt(FakeLLM([rule("0x1010")]), c, 1, 1, "p", ev)
+    assert a.ben_ok is False and a.ben_alertes == 5 and not ex.is_success(a)
+    fb = " ".join(ex.build_feedback(a, c))
+    assert "0x1000 (5)" in fb and "corpus benin" in fb
+
+
+def test_benin_sous_le_seuil(tmp_path):
+    c = ctx(tmp_path)
+    c.benign_eval = lambda path: ben_result(0, 0.0)
+    ev = evaluator_fake({"0x1010": (("X1", "X2"), ())})
+    a = ex.run_attempt(FakeLLM([rule("0x1010")]), c, 1, 1, "p", ev)
+    assert a.ben_ok is True and ex.is_success(a)
+
+
+def test_le_retour_ne_contient_que_des_masques(tmp_path):
+    c = ctx(tmp_path)
+    c.benign_eval = lambda path: ben_result(2, 3.0, {"0x1000": 2})
+    a = ex.run_attempt(FakeLLM([rule("0x1010")]), c, 1, 1, "p", evaluator_fake({"0x1010": (("X1",), ())}))
+    fb = " ".join(ex.build_feedback(a, c))
+    assert "\\" not in fb.replace("\\n", "")  # aucun chemin de fichier
+
+
+def test_benin_en_erreur_devient_une_erreur_chainsaw(tmp_path):
+    c = ctx(tmp_path)
+    c.benign_eval = lambda path: {"erreur": "Empreinte differente"}
+    a = ex.run_attempt(FakeLLM([rule("0x1010")]), c, 1, 1, "p", evaluator_fake({"0x1010": (("X1",), ())}))
+    assert a.chainsaw_error == "Empreinte differente"
+
+
+def test_classement_avec_le_benin():
+    bon = ex.Attempt(1, 1, valid=True, pos_detected=4, pos_total=6, neg_flagged=0, ben_ok=True, ben_per_100=0.0)
+    large = ex.Attempt(1, 2, valid=True, pos_detected=6, pos_total=6, neg_flagged=0, ben_ok=False, ben_per_100=16.0)
+    assert ex.score_key(bon) > ex.score_key(large)
+
+
+def test_benin_non_evalue_pour_une_regle_muette(tmp_path):
+    c = ctx(tmp_path)
+    c.benign_eval = lambda path: pytest.fail("ne doit pas etre appele")
+    a = ex.run_attempt(FakeLLM([rule("0x9999")]), c, 1, 1, "p", evaluator_fake({}))
+    assert a.ben_ok is None

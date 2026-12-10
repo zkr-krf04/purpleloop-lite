@@ -104,3 +104,31 @@ def test_dotenv_minimal(tmp_path, monkeypatch):
 def test_budget_invalide():
     with pytest.raises(ValueError):
         llm.RequestBudget(0)
+
+
+def test_timeout_reseau_est_reessaye():
+    import llm
+
+    class Boom(Exception):
+        pass
+
+    calls = {"n": 0}
+
+    class Models:
+        def generate_content(self, **kw):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise Boom("The read operation timed out")
+
+            class R:
+                text = "OK"
+                usage_metadata = None
+
+            return R()
+
+    class SDK:
+        models = Models()
+
+    c = llm.GeminiClient(llm.RequestBudget(5), sdk_client=SDK(), sleep=lambda s: None)
+    assert c.generate("s", "p").text == "OK"
+    assert calls["n"] == 2

@@ -1,0 +1,22 @@
+title: LSASS Memory Access via Suspicious Process
+id: 5f8a2b1c-9e3d-4a1f-8c7b-2d6e5f4a3b2c
+status: experimental
+description: Detects process access to lsass.exe with high-privilege access masks often associated with credential dumping tools.
+author: SOC Engineer
+logsource:
+    product: windows
+    category: process_access
+detection:
+    selection_target:
+        TargetImage|endswith: '\lsass.exe'
+    selection_access:
+        GrantedAccess|contains:
+            - '0x1fffff'
+            - '0x1410'
+            - '0x143a'
+    filter_system:
+        SourceImage|startswith:
+            - 'C:\Windows\System32\svchost.exe'
+            - 'C:\Windows\System32\csrss.exe'
+    condition: selection_target and selection_access and not filter_system
+level: high
