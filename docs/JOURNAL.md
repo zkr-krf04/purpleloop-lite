@@ -78,3 +78,59 @@ google-genai 3.6.1, modèle `gemini-3.1-flash-lite` (offre gratuite, projet « P
 - Non vérifié : mécanisme exact du blocage par `SourceUser` dans Chainsaw ; quotas de
   l'offre gratuite Gemini (non documentés publiquement, voir AI Studio) ; si `0x1000` est
   rare ou fréquent sur d'autres machines.
+
+---
+
+# Mise à jour — 4 au 10 décembre 2026 (projet individuel)
+
+**Changement de périmètre (4 déc.)** : projet réalisé seul sur un seul PC. Plus de capture sur un
+second poste ni de relecture croisée ; le corpus bénin est celui de Zakaria uniquement.
+
+## Corpus bénin final
+
+- Sysmon avec `sysmonconfig-lsass.xml`, 22 nov. → 4 déc. 2026 : 160 940 événements, 9 314 accès
+  à LSASS (événement 10) dans le journal.
+- Export coupé dans le temps au 28 nov. 00:00 UTC : `zakaria_dev.evtx` (55 945 événements,
+  4 631 accès à LSASS) et `zakaria_test.evtx` (106 290 événements, 4 708 accès). Empreintes
+  SHA-256 dans `reports/benign_manifest.csv` ; `benign.py` refuse un fichier modifié.
+- Les lots partiels `zakaria_B*.evtx` sont obsolètes.
+
+## Mesures (dev, bénin dev)
+
+| Règle | Attaques dev | Bénin dev |
+|---|---|---|
+| Référence SigmaHQ | 0/6 | 0 |
+| Référence adaptée | 3/6 | 0 |
+| « seul » v1, règles à 6/6 (r1, r3, r5) | 6/6 | 739 alertes (15,96 pour 100 accès), tous `0x1000` |
+| « seul » v1, règles à 4/6 (r2, r4) | 4/6 | 0 |
+
+Seuil de faux positifs fixé à **1 alerte pour 100 accès à LSASS**. Les taux observés sont de
+0 ou d'environ 16 : tout seuil entre 0,1 et 15 donne la même sélection.
+
+## Expériences finales (dev) et test
+
+- « seul », 5 essais : 6/6 ×2 (739 alertes bénignes, inutilisables), 4/6 ×3 (0 alerte).
+- « boucle », 5 essais : 6/6 ×5, 0 alerte bénigne, 0/263 faux positifs, 2 à 3 itérations.
+- **Correction d'une hypothèse** : j'avais attribué le 4/6 à `0x1000` ; faux. La règle « seul » à
+  4/6 n'a pas `0x1010`, que la boucle ajoute (X017 : +2 alertes, X043 : +1). `0x1000` est la cause
+  des 739 alertes des règles larges, pas de la détection de ces fichiers.
+- **Test** (règles déclarées avant ouverture dans `reports/regles_test_declarees.txt`) : les 10
+  règles détectent 3/4 (13 alertes, X027 raté). Bénin test : 0 alerte pour 8 règles, 649 alertes
+  (13,8 pour 100 accès, tous `0x1000`) pour les deux règles « seul » larges.
+  Références : originale 0/4, adaptée 3/4, 0 alerte bénigne.
+- Conclusion mesurée : la boucle apporte la **fiabilité** (5/5 règles sous le seuil contre 3/5),
+  pas un gain de détection au test.
+
+## Incidents techniques
+
+- Dépassement de délai réseau (60 s) : non réessayé, expérience interrompue. Corrigé dans
+  `llm.py` (délai 120 s, timeouts réseau réessayés, comptés dans le plafond de requêtes).
+- Erreur 503 du service pendant la boucle : relance après quelques minutes.
+- `pytest` : dossier temporaire créé par une fenêtre administrateur ; utiliser `--basetemp=.pytest_tmp`.
+- `benign_manifest.csv` : la colonne `Fichier` doit contenir le nom seul, pas le chemin.
+
+## Non vérifié
+
+- Pourquoi X027 est raté par toutes les règles (non étudié, pour ne pas ajuster sur le test).
+- Mécanisme exact du blocage par `SourceUser` dans Chainsaw.
+- Comportement sur d'autres postes ou d'autres modèles.
