@@ -16,7 +16,7 @@ import json
 import re
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import loader
@@ -115,7 +115,7 @@ def main(argv=None) -> int:
 
     pos = evaluate(rule, ids, chainsaw, mapping)
     report = {
-        "date": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "date": datetime.now(UTC).isoformat(timespec="seconds"),
         "regle": loader.relative_to_root(rule), "regle_sha256": sha256_of(rule), "scope": args.scope,
         "positifs": {"resultats": pos, "resume": summarize(pos)},
     }

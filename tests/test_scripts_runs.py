@@ -7,8 +7,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "src"))
 import budget_matched as bm  # noqa: E402
-import experiment as ex  # noqa: E402
 import replay_run as rr  # noqa: E402
+
+import experiment as ex  # noqa: E402
 
 
 def att(run, it, det, ben_ok, per100, yaml="a: 1", **kw):

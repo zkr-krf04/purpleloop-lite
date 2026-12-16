@@ -18,7 +18,7 @@ import functools
 import json
 import sys
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import benign
@@ -252,7 +252,7 @@ def main(argv=None) -> int:
     args = p.parse_args(argv)
 
     llm.load_dotenv_minimal(loader.ROOT / ".env")
-    tag = f"{args.mode}_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}"
+    tag = f"{args.mode}_{datetime.now(UTC).strftime('%Y%m%d_%H%M%S')}"
     chainsaw = loader.find_chainsaw(args.chainsaw)
     ctx = load_dev_context(chainsaw, not args.no_negatives, tag, Path(args.mapping),
                            not args.no_benign, args.max_fp_per_100)
@@ -272,7 +272,7 @@ def main(argv=None) -> int:
 
     summary = summarize_runs(all_runs) if all_runs else {}
     report = {
-        "date": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "date": datetime.now(UTC).isoformat(timespec="seconds"),
         "mode": args.mode, "modele": client.model, "temperature": args.temperature,
         "essais_demandes": args.runs, "iterations_max": args.max_iter,
         "requetes_utilisees": budget.used, "statut": status,
