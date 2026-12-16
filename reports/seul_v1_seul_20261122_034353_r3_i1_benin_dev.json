@@ -1,6 +1,6 @@
 {
   "date": "2026-12-09T11:00:50+00:00",
-  "regle": "C:\\Users\\karaf\\Documents\\purpleloop-lite\\rules\\generated\\seul_20261122_034353_r3_i1.yml",
+  "regle": "rules\\generated\\seul_20261122_034353_r3_i1.yml",
   "regle_sha256": "85c8d0a378933aaa99b7073b1370bba8986ca4f56ef37809f78e29de4669eb1a",
   "scope": "dev",
   "positifs": {

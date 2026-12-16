@@ -116,7 +116,7 @@ def main(argv=None) -> int:
     pos = evaluate(rule, ids, chainsaw, mapping)
     report = {
         "date": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "regle": str(rule), "regle_sha256": sha256_of(rule), "scope": args.scope,
+        "regle": loader.relative_to_root(rule), "regle_sha256": sha256_of(rule), "scope": args.scope,
         "positifs": {"resultats": pos, "resume": summarize(pos)},
     }
     for sid, r in pos.items():

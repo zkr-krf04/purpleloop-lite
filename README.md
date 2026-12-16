@@ -40,6 +40,8 @@ flowchart LR
 
 Seuil de faux positifs : 1 alerte pour 100 accès à LSASS, fixé avant le test. Détail : `results/resultats.md`.
 
+![Alertes bénignes au test et détection, règle par règle](results/figure_resultats.png)
+
 | | Règles sous le seuil FP au test | Détection au test | Détection au dev (règles sous le seuil) |
 |---|---|---|---|
 | LLM seul | 3 sur 5 | 3/4 | 4/6 |
@@ -79,11 +81,11 @@ Lecture prudente :
 
 ```
 src/        loader, validator, llm, prompts, evaluator, benign, experiment
-scripts/    make_results.py, budget_matched.py, replay_run.py   (sans réseau ni évaluation)
+scripts/    make_results.py, make_figures.py, budget_matched.py, replay_run.py   (sans réseau ni évaluation)
 tests/      pytest (faux LLM, aucune donnée requise)
 rules/      références ; rules/generated/ (règles des expériences) ; rules/exploration/ (essais)
 reports/    manifestes, découpage, inventaire, résultats par règle et par expérience
-results/    resultats.md, resultats.csv, comparaison_budget.md
+results/    resultats.md, resultats.csv, comparaison_budget.md, figure_resultats.png
 docs/       JOURNAL.md (faits mesurés, corrections d'hypothèses), AVANCEMENT.md
 data/, tools/, .env, .venv : hors Git
 ```
@@ -112,6 +114,7 @@ python scripts\replay_run.py reports\runs\boucle_20261209_114644.json --run 1
 
 # regénérer les tableaux à partir de reports/
 python scripts\make_results.py
+python scripts\make_figures.py
 python scripts\budget_matched.py
 
 # évaluer une règle (dev) avec le bénin dev
@@ -129,6 +132,10 @@ python src\evaluator.py --rule rules\generated\<regle>.yml --scope test --allow-
 
 Les échantillons d'attaque sont des journaux publics (EVTX-ATTACK-SAMPLES) ; aucune attaque n'est exécutée
 par le banc. Le LLM est confiné au texte : il reçoit du texte et renvoie du YAML validé avant tout usage.
+
+## Licence
+
+MIT (voir `LICENSE`). Les jeux de données et outils tiers gardent leur propre licence et ne sont pas redistribués.
 
 ## Sources
 

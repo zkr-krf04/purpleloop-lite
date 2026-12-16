@@ -165,6 +165,15 @@ def split_to_dict(samples, split: Split) -> dict:
 # --------------------------------------------------------------------------
 # Chainsaw : recherche d'evenements et inventaire des champs
 # --------------------------------------------------------------------------
+def relative_to_root(path) -> str:
+    """Chemin relatif au projet quand c'est possible : aucun chemin personnel dans les rapports."""
+    p = Path(path).resolve()
+    try:
+        return p.relative_to(ROOT).as_posix()
+    except ValueError:
+        return p.name
+
+
 def find_chainsaw(explicit=None) -> Path:
     if explicit:
         return Path(explicit)
