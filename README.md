@@ -1,31 +1,44 @@
 # PurpleLoop Lite
 
-Banc en ligne de commande pour mesurer si un LLM (API Gemini, offre gratuite) écrit des règles
-Sigma utilisables pour une technique MITRE ATT&CK, et si une **boucle de correction** (maximum
-5 itérations) améliore le résultat. Technique traitée : **T1003.001** (lecture de la mémoire de
-`lsass.exe`).
+**EN —** A small, reproducible test bench that measures whether an LLM (Gemini, free tier) can write
+usable Sigma detection rules for a MITRE ATT&CK technique, and whether a correction loop improves
+the result. Rules are validated with pySigma, evaluated with Chainsaw on public EVTX attack samples
+and on a benign Sysmon corpus frozen by SHA-256, and compared in two modes: *LLM alone* and
+*LLM with correction loop*. Applied here to **T1003.001** (LSASS memory credential dumping).
+Single-author project (EMSI, 2026). Small samples: findings, not statistics.
 
-Projet individuel de Zakaria Karafi (EMSI, encadrant : M. Hmimou, année 2026-2027).
-Ce n'est pas un produit de détection : c'est un banc de mesure sur un petit jeu de données.
+**FR —** Banc de mesure en ligne de commande : un LLM écrit une règle Sigma, elle est validée
+(pySigma), testée avec Chainsaw sur des journaux d'attaque publics et sur un corpus bénin figé, puis
+corrigée dans une boucle (5 itérations au plus). On compare « LLM seul » et « LLM avec boucle ».
+Technique mesurée : **T1003.001**. Projet individuel de Zakaria Karafi (EMSI, encadrant : M. Hmimou,
+2026-2027).
 
 ## Principe
 
-1. Le LLM reçoit une description de la technique et la liste des champs Sysmon réellement
-   présents dans les journaux de **développement** (jamais de noms d'outils ni de fichiers).
-2. Sa règle est validée par pySigma (syntaxe, condition, champs, valeurs hexadécimales citées).
-3. Chainsaw évalue la règle sur des journaux EVTX d'attaque publics (EVTX-ATTACK-SAMPLES), sur
-   263 fichiers d'autres techniques et sur un corpus bénin capturé avec Sysmon sur le PC de l'auteur.
-4. Deux modes : **seul** (une génération, sans retour) et **boucle** (le retour liste les fichiers
-   ratés et les faux positifs, sous forme de comptes et de masques `GrantedAccess` uniquement).
+```mermaid
+flowchart LR
+    I[Inventaire des champs<br/>jeu DEV seulement] --> P[Prompt<br/>sans noms d'outils]
+    P --> L[Gemini]
+    L --> V[Validateur pySigma<br/>champs, condition, hex cités]
+    V -->|rejet : motifs| P
+    V --> C[Chainsaw]
+    C --> A[6 attaques dev]
+    C --> N[263 autres techniques]
+    C --> B[Corpus bénin dev<br/>SHA-256]
+    A & N & B --> F[Retour : fichiers ratés,<br/>comptes et masques seulement]
+    F -->|boucle, 5 itérations max| P
+    T[Test : 4 attaques + bénin test<br/>verrouillé --allow-test] -.->|une seule évaluation| R[Règles déclarées à l'avance]
+```
 
-Découpage par familles d'outils : développement = 6 fichiers d'attaque, **test = 4 fichiers**
-(verrouillés par `--allow-test`, évalués une seule fois). Corpus bénin coupé dans le temps
-(dev 55 945 événements, test 106 290).
+- **Séparation par famille d'outils** : dev = 6 fichiers d'attaque, test = 4 ; corpus bénin coupé dans le
+  temps (dev 55 945 événements, test 106 290). Le test n'est jamais vu par la boucle.
+- **Règles à évaluer déclarées avant l'ouverture du test** (`reports/regles_test_declarees.txt`).
+- **Confidentialité** : l'offre gratuite de Gemini peut servir à améliorer les produits Google ; le banc
+  n'envoie ni journaux bénins ni chemins de programmes, seulement des comptes et des masques `GrantedAccess`.
 
 ## Résultats (T1003.001, `gemini-3.1-flash-lite`, 5 essais par mode)
 
-Seuil de faux positifs : 1 alerte pour 100 accès à LSASS, fixé avant le test. Détail dans
-`results/resultats.md` (généré par `scripts/make_results.py`).
+Seuil de faux positifs : 1 alerte pour 100 accès à LSASS, fixé avant le test. Détail : `results/resultats.md`.
 
 | | Règles sous le seuil FP au test | Détection au test | Détection au dev (règles sous le seuil) |
 |---|---|---|---|
@@ -34,33 +47,44 @@ Seuil de faux positifs : 1 alerte pour 100 accès à LSASS, fixé avant le test.
 | Référence SigmaHQ | 1 sur 1 | 0/4 | 0/6 |
 | Référence adaptée (sans `SourceUser`) | 1 sur 1 | 3/4 | 3/6 |
 
+**À budget de requêtes égal** (`scripts/budget_matched.py`, `results/comparaison_budget.md`) : garder la
+meilleure de 2 règles « seul » (2,2 requêtes en moyenne pour la boucle) réduit les règles à faux positifs
+(9 combinaisons sur 10 sous le seuil) mais n'atteint jamais 6/6 au dev avec 0 fausse alerte ; la boucle y
+arrive 5 fois sur 5. Au test, toutes les méthodes détectent 3/4.
+
+**Un exemple concret** (`python scripts/replay_run.py reports/runs/boucle_20261209_114644.json --run 1`) :
+la boucle ajoute le masque `0x1010` avec `GrantedAccess|contains` ; 69 alertes bénignes apparaissent, toutes
+sur `0x101000` (le modificateur `contains` fait correspondre `0x1010` à `0x101000`). À l'itération suivante,
+elle passe à une comparaison exacte : 6/6 et 0 alerte. La règle SigmaHQ de référence utilise aussi `contains`
+sur ce champ.
+
 Lecture prudente :
-- La boucle rend le résultat **fiable** (aucune règle à 649 alertes bénignes) ; elle ne détecte
-  pas plus au test que le LLM seul ni que la référence adaptée à la main.
-- Les deux règles « seul » hors seuil acceptent `0x1000`, un accès courant de Windows et de
-  logiciels ordinaires ; la boucle l'a retiré après le retour sur les faux positifs.
-- Un fichier de test est raté par toutes les règles, référence adaptée comprise (cause non étudiée).
+- La boucle apporte la **fiabilité** (aucune règle à centaines d'alertes bénignes) et un meilleur résultat
+  au dev ; elle ne détecte pas plus au test, ni mieux que la référence adaptée à la main.
+- Les règles « seul » hors seuil acceptent `0x1000`, un accès courant de Windows et de logiciels ordinaires.
+- Un fichier de test est raté par toutes les règles (cause non étudiée, pour ne pas ajuster sur le test).
 
 ## Limites
 
-- Petit échantillon : 6 fichiers dev, 4 fichiers test, 5 essais par mode. Constats, pas de test
-  statistique.
-- Corpus bénin d'**un seul poste** sur environ 12 jours : « 0 fausse alerte » vaut pour ce poste.
-- Le filtre par `SourceImage` (svchost, csrss, wininit) est contournable par un attaquant qui
-  agit depuis ces processus.
+- 6 fichiers dev, 4 fichiers test, 5 essais par mode : constats, pas de test statistique.
+- Corpus bénin d'**un seul poste** sur environ 12 jours ; « 0 fausse alerte » vaut pour ce poste.
+- Les 263 fichiers « autres techniques » ont presque tous zéro événement 10 : ce contrôle est faible,
+  le vrai contrôle est le corpus bénin.
+- Le filtre par `SourceImage` (svchost, csrss, wininit) est contournable par un attaquant qui agit depuis
+  ces processus.
 - La référence adaptée a été écrite après le diagnostic sur les données du dev.
-- Un seul modèle, une seule technique pour l'instant.
+- Un seul modèle, une seule technique. Le code contient encore des constantes propres à T1003.001.
 
 ## Arborescence
 
 ```
 src/        loader, validator, llm, prompts, evaluator, benign, experiment
-scripts/    make_results.py  (tableau de résultats à partir de reports/)
-tests/      pytest (73 tests)
-rules/      règle de référence, règles générées (rules/generated/)
+scripts/    make_results.py, budget_matched.py, replay_run.py   (sans réseau ni évaluation)
+tests/      pytest (faux LLM, aucune donnée requise)
+rules/      références ; rules/generated/ (règles des expériences) ; rules/exploration/ (essais)
 reports/    manifestes, découpage, inventaire, résultats par règle et par expérience
-results/    resultats.md, resultats.csv
-docs/       JOURNAL.md (faits mesurés et décisions)
+results/    resultats.md, resultats.csv, comparaison_budget.md
+docs/       JOURNAL.md (faits mesurés, corrections d'hypothèses), AVANCEMENT.md
 data/, tools/, .env, .venv : hors Git
 ```
 
@@ -70,20 +94,26 @@ data/, tools/, .env, .venv : hors Git
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-python -m pytest -q tests --basetemp=.pytest_tmp
+python -m pytest
 ```
 
-Clé API : fichier `.env` à la racine contenant `GEMINI_API_KEY=...` (ignoré par Git, ne jamais
-la coller dans un message ni dans un script).
+Clé API : fichier `.env` à la racine avec `GEMINI_API_KEY=...` (ignoré par Git). Les tests n'ont besoin ni de
+la clé, ni de Chainsaw, ni des données.
 
-Non versionnés et à fournir : `tools\chainsaw\` (Chainsaw 2.18.0 et son mapping Sigma),
-`data\neutral_all\` (copies d'EVTX-ATTACK-SAMPLES à identifiants neutres `X001…`),
-`data\benign\` (corpus bénin personnel, **non publié** : voir confidentialité). Le détail de la
-préparation est dans `docs/JOURNAL.md`.
+Non versionnés et à fournir : `tools\chainsaw\` (Chainsaw 2.18.0 et son mapping Sigma), `data\neutral_all\`
+(copies d'EVTX-ATTACK-SAMPLES à identifiants neutres `X001…`), `data\benign\` (corpus bénin personnel, non
+publié). Détails de préparation : `docs/JOURNAL.md`.
 
 ## Commandes
 
 ```powershell
+# rejouer une exécution enregistrée (sans API ni données)
+python scripts\replay_run.py reports\runs\boucle_20261209_114644.json --run 1
+
+# regénérer les tableaux à partir de reports/
+python scripts\make_results.py
+python scripts\budget_matched.py
+
 # évaluer une règle (dev) avec le bénin dev
 python src\evaluator.py --rule rules\ref_T1003.yml --scope dev --benign
 
@@ -93,17 +123,12 @@ python src\experiment.py --mode boucle --runs 5 --max-iter 5 --max-requests 40 -
 
 # test : règles déclarées dans reports\regles_test_declarees.txt, évaluation unique
 python src\evaluator.py --rule rules\generated\<regle>.yml --scope test --allow-test --benign
-
-# tableau de résultats
-python scripts\make_results.py
 ```
 
-## Confidentialité
+## Éthique et usage
 
-L'offre gratuite de Gemini peut utiliser les contenus pour améliorer les produits Google. Le banc
-n'envoie donc **jamais** de journaux bénins ni de chemins de programmes : le retour de la boucle
-contient seulement des comptes d'alertes, un taux et des masques `GrantedAccess`. Les journaux
-bénins du poste ne sont pas dans Git. Le jeu de test n'est jamais vu par la boucle.
+Les échantillons d'attaque sont des journaux publics (EVTX-ATTACK-SAMPLES) ; aucune attaque n'est exécutée
+par le banc. Le LLM est confiné au texte : il reçoit du texte et renvoie du YAML validé avant tout usage.
 
 ## Sources
 
