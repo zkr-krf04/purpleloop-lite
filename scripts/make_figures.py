@@ -43,7 +43,7 @@ def draw(rows: list, out: Path = OUT) -> Path:
     fig, ax = plt.subplots(figsize=(9, 0.42 * n + 1.6), dpi=150)
     ys = list(range(n))[::-1]
     xmax = max(float(r["test_benin_pour_100"] or 0) for r in rows) * 1.15 or 2
-    for y, r in zip(ys, rows):
+    for y, r in zip(ys, rows, strict=True):
         x = float(r["test_benin_pour_100"] or 0)
         ax.plot([0, x], [y, y], color=COLORS[r["mode"]], lw=2, solid_capstyle="round", zorder=2)
         ax.scatter([x], [y], s=70, color=COLORS[r["mode"]], edgecolor="white", linewidth=2, zorder=3)
