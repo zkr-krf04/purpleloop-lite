@@ -1,4 +1,4 @@
-# PurpleLoop Lite — Avancement du projet
+﻿# PurpleLoop Lite — Avancement du projet
 
 État au **10 décembre 2026** (jour 29 sur 47 : 12 novembre → 28 décembre 2026).
 Projet **individuel** : Zakaria Karafi — EMSI — encadrant : M. Hmimou.
@@ -38,9 +38,9 @@ acceptent `0x1000` : 649 alertes bénignes au test). Constat sur petit échantil
 | 16 | Expériences finales (dev) | « seul » : 5 essais (6/6 ×2 inutilisables, 4/6 ×3 propres). « boucle » : 5 essais, tous 6/6 avec 0 alerte bénigne et 0/263 faux positifs, en 2 à 3 itérations (ajout de `0x1010`, retrait de `0x1000`). | `reports/runs/` |
 | 17 | Évaluation unique sur le test | 10 règles déclarées avant ouverture : toutes 3/4 ; bénin test : 0 alerte pour 8 règles, 649 pour les 2 règles « seul » larges. Références : 0/4 et 3/4. | `reports/eval_*_test.json`, `regles_test_declarees.txt` |
 | 18 | Tableau de résultats généré | Script sans réseau ni évaluation, à partir de `reports/` ; colonne « sous le seuil FP » (pas « utilisable » : la référence d'origine ne détecte rien). | `scripts/make_results.py`, `results/` |
-| 19 | Tests automatisés | 73 tests `pytest` avec un faux LLM (séparation, validateur, évaluateur, client, boucle, bénin, résultats). | `tests/` |
+| 19 | Tests automatisés | 78 tests `pytest` avec un faux LLM (séparation, validateur, évaluateur, client, boucle, bénin, résultats). | `tests/` |
 | 20 | Documentation | `README.md` (principe, résultats, limites, installation, commandes) et `docs/JOURNAL.md` (constats, mesures, décisions, corrections d'hypothèses, incidents). | `README.md`, `docs/` |
-| 21 | Dépôt Git propre | Tout commité : code, règles générées, rapports, tests ; dossiers temporaires de pytest ignorés. | commit `4bfd515` |
+| 21 | Dépôt Git propre | Tout commité : code, règles générées, rapports, tests ; dossiers temporaires de pytest ignorés. | voir `git log` |
 
 Décisions de méthode : jamais de journaux bénins ni de chemins de programmes envoyés à l'API (l'offre gratuite
 peut servir à améliorer les produits Google) ; test jamais vu par la boucle et évalué une seule fois ; règles à
