@@ -12,8 +12,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
-      - run: pip install -r requirements.txt
+      - name: Installation
+        run: |
+          pip install -r requirements.txt
+          pip install -e . --no-deps
       - name: Lint (ruff)
         run: ruff check .
       - name: Tests
         run: python -m pytest
+      - name: Commande installee
+        run: purpleloop --help

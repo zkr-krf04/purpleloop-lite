@@ -1,10 +1,7 @@
-import sys
-from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-import loader  # noqa: E402
+from purpleloop import loader
 
 
 def mk(sid, groupe, detections, role=loader.ROLE_POSITIF):

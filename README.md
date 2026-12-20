@@ -49,12 +49,12 @@ Seuil de faux positifs : 1 alerte pour 100 accès à LSASS, fixé avant le test.
 | Référence SigmaHQ | 1 sur 1 | 0/4 | 0/6 |
 | Référence adaptée (sans `SourceUser`) | 1 sur 1 | 3/4 | 3/6 |
 
-**À budget de requêtes égal** (`scripts/budget_matched.py`, `results/comparaison_budget.md`) : garder la
+**À budget de requêtes égal** (`purpleloop budget`, `results/comparaison_budget.md`) : garder la
 meilleure de 2 règles « seul » (2,2 requêtes en moyenne pour la boucle) réduit les règles à faux positifs
 (9 combinaisons sur 10 sous le seuil) mais n'atteint jamais 6/6 au dev avec 0 fausse alerte ; la boucle y
 arrive 5 fois sur 5. Au test, toutes les méthodes détectent 3/4.
 
-**Un exemple concret** (`python scripts/replay_run.py reports/runs/boucle_20261209_114644.json --run 1`) :
+**Un exemple concret** (`purpleloop replay reports/runs/boucle_20261209_114644.json --run 1`) :
 la boucle ajoute le masque `0x1010` avec `GrantedAccess|contains` ; 69 alertes bénignes apparaissent, toutes
 sur `0x101000` (le modificateur `contains` fait correspondre `0x1010` à `0x101000`). À l'itération suivante,
 elle passe à une comparaison exacte : 6/6 et 0 alerte. La règle SigmaHQ de référence utilise aussi `contains`
@@ -80,9 +80,18 @@ Lecture prudente :
 ## Arborescence
 
 ```
-src/        loader, validator, llm, prompts, evaluator, benign, experiment
-scripts/    make_results.py, make_figures.py, budget_matched.py, replay_run.py   (sans réseau ni évaluation)
-tests/      pytest (faux LLM, aucune donnée requise)
+src/purpleloop/   paquet Python, commande `purpleloop`
+  cli.py          point d'entrée : purpleloop <commande>
+  loader.py       manifeste, découpage dev/test, inventaire des champs
+  validator.py    contrôle des règles (pySigma, champs, valeurs)
+  llm.py          seul module qui parle à l'API Gemini
+  prompts.py      prompts, sans noms d'outils ni données bénignes
+  evaluator.py    évaluation avec Chainsaw ; test verrouillé
+  benign.py       corpus bénin figé (SHA-256), taux de faux positifs
+  experiment.py   modes seul et boucle
+  results.py, figures.py, budget.py, replay.py, clean_paths.py   rapports (sans réseau ni évaluation)
+tests/            pytest (faux LLM, aucune donnée requise)
+pyproject.toml    métadonnées, dépendances, configuration ruff et pytest
 rules/      références ; rules/generated/ (règles des expériences) ; rules/exploration/ (essais)
 reports/    manifestes, découpage, inventaire, résultats par règle et par expérience
 results/    resultats.md, resultats.csv, comparaison_budget.md, figure_resultats.png
@@ -96,8 +105,14 @@ data/, tools/, .env, .venv : hors Git
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+pip install -e .
 python -m pytest
+ruff check .
+purpleloop --help
 ```
+
+`pip install -e .` installe le projet en mode éditable : la commande `purpleloop` devient disponible et
+utilise directement le code de `src/`.
 
 Clé API : fichier `.env` à la racine avec `GEMINI_API_KEY=...` (ignoré par Git). Les tests n'ont besoin ni de
 la clé, ni de Chainsaw, ni des données.
@@ -110,22 +125,25 @@ publié). Détails de préparation : `docs/JOURNAL.md`.
 
 ```powershell
 # rejouer une exécution enregistrée (sans API ni données)
-python scripts\replay_run.py reports\runs\boucle_20261209_114644.json --run 1
+purpleloop replay reports\runs\boucle_20261209_114644.json --run 1
 
-# regénérer les tableaux à partir de reports/
-python scripts\make_results.py
-python scripts\make_figures.py
-python scripts\budget_matched.py
+# regénérer les tableaux et la figure à partir de reports/
+purpleloop report
+purpleloop figures
+purpleloop budget
 
 # évaluer une règle (dev) avec le bénin dev
-python src\evaluator.py --rule rules\ref_T1003.yml --scope dev --benign
+purpleloop eval --rule rules\ref_T1003.yml --scope dev --benign
 
 # expériences (dev uniquement ; appellent l'API)
-python src\experiment.py --mode seul   --runs 5 --max-fp-per-100 1.0 --temperature 0.4
-python src\experiment.py --mode boucle --runs 5 --max-iter 5 --max-requests 40 --max-fp-per-100 1.0 --temperature 0.4
+purpleloop run --mode seul   --runs 5 --max-fp-per-100 1.0 --temperature 0.4
+purpleloop run --mode boucle --runs 5 --max-iter 5 --max-requests 40 --max-fp-per-100 1.0 --temperature 0.4
 
 # test : règles déclarées dans reports\regles_test_declarees.txt, évaluation unique
-python src\evaluator.py --rule rules\generated\<regle>.yml --scope test --allow-test --benign
+purpleloop eval --rule rules\generated\<regle>.yml --scope test --allow-test --benign
+
+# aide de chaque commande
+purpleloop <commande> --help
 ```
 
 ## Éthique et usage

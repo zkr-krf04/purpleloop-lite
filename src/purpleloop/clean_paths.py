@@ -4,8 +4,8 @@ de reports/ et results/, et convertit en UTF-8 les fichiers ecrits en UTF-16 par
 Par defaut, n'ecrit rien et liste les fichiers concernes. Avec --apply, les corrige.
 Le chemin du projet est calcule depuis l'emplacement du script : aucun nom n'est code en dur.
 
-Usage : python scripts/clean_paths.py           (verification)
-        python scripts/clean_paths.py --apply   (correction)
+Usage : purpleloop clean-paths           (verification)
+        purpleloop clean-paths --apply   (correction)
 """
 from __future__ import annotations
 
@@ -14,7 +14,8 @@ import json
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from .loader import ROOT
+
 DIRS = ("reports", "results")
 EXTS = {".json", ".txt", ".md", ".csv"}
 

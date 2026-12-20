@@ -8,8 +8,8 @@ Ce module ne touche JAMAIS au jeu de test. La meilleure regle de chaque essai es
 choisie sur le DEV ; l'evaluation finale se fait a part avec evaluator.py --allow-test.
 
 Usage :
-    python src/experiment.py --mode seul --runs 3
-    python src/experiment.py --mode boucle --runs 3 --max-iter 5
+    purpleloop run --mode seul --runs 3
+    purpleloop run --mode boucle --runs 3 --max-iter 5
 """
 from __future__ import annotations
 
@@ -21,12 +21,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
-import benign
-import evaluator
-import llm
-import loader
-import prompts
-import validator
+from . import benign, evaluator, llm, loader, prompts, validator
 
 RUNS_DIR = loader.ROOT / "reports" / "runs"
 RULES_DIR = loader.ROOT / "rules" / "generated"

@@ -1,4 +1,4 @@
-# Resultats T1003.001 (genere par scripts/make_results.py)
+# Resultats T1003.001 (genere par purpleloop report)
 
 Seuil de faux positifs : 1.0 alerte pour 100 acces a LSASS (fixe avant le test).
 

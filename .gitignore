@@ -7,3 +7,5 @@ __pycache__/
 .pytest_tmp/
 .pytest_cache/
 .pytest_cache_local/
+*.egg-info/
+build/

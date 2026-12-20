@@ -16,8 +16,7 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
-import evaluator
-import loader
+from . import evaluator, loader
 
 BENIGN_DIR = loader.ROOT / "data" / "benign"
 BENIGN_MANIFEST = loader.ROOT / "reports" / "benign_manifest.csv"

@@ -1,13 +1,10 @@
 import json
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-import benign  # noqa: E402
-import evaluator  # noqa: E402
+from purpleloop import benign, evaluator
 
 
 def det(mask, source=r"C:\Users\secret\prog.exe"):

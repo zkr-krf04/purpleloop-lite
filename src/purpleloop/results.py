@@ -6,7 +6,7 @@ Lit uniquement des fichiers deja produits (aucun appel reseau, aucune evaluation
 - reports/eval_<regle>_test.json    : resultats test
 - reports/ref_*_dev.json / ref_*_test.json : regles de reference (reperes, non choisies)
 
-Usage : python scripts/make_results.py
+Usage : purpleloop report
 """
 from __future__ import annotations
 
@@ -15,7 +15,8 @@ import json
 import statistics
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from .loader import ROOT
+
 REPORTS = ROOT / "reports"
 OUT = ROOT / "results"
 FP_MAX = 1.0  # alertes benignes pour 100 acces LSASS (seuil fixe avant le test)
@@ -88,7 +89,7 @@ def aggregate(rows: list) -> list:
 
 
 def to_markdown(rows: list, agg: list) -> str:
-    L = ["# Resultats T1003.001 (genere par scripts/make_results.py)", "",
+    L = ["# Resultats T1003.001 (genere par purpleloop report)", "",
          f"Seuil de faux positifs : {FP_MAX} alerte pour 100 acces a LSASS (fixe avant le test).", "",
          "| Regle | Mode | Dev detectes | Dev benin /100 | Test detectes | Test benin (alertes) | Test benin /100 | Sous le seuil FP |",
          "|---|---|---|---|---|---|---|---|"]
@@ -104,10 +105,20 @@ def to_markdown(rows: list, agg: list) -> str:
     return "\n".join(L)
 
 
-def main() -> int:
+COLUMNS = ["regle", "mode", "dev_detectes", "dev_benin_pour_100",
+           "test_detectes", "test_benin_alertes", "test_benin_pour_100", "utilisable_test"]
+
+
+def columns(rows: list) -> list:
+    """Ordre fixe des colonnes : le CSV est identique d'une execution a l'autre."""
+    present = {k for r in rows for k in r}
+    return [c for c in COLUMNS if c in present] + sorted(present - set(COLUMNS))
+
+
+def main(argv=None) -> int:
     rows = build()
     OUT.mkdir(exist_ok=True)
-    keys = sorted({k for r in rows for k in r}, key=lambda k: ["regle", "mode"].index(k) if k in ("regle", "mode") else 9)
+    keys = columns(rows)
     with open(OUT / "resultats.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=keys)
         w.writeheader()

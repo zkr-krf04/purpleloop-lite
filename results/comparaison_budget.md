@@ -1,4 +1,4 @@
-# Comparaison a budget de requetes egal (genere par scripts/budget_matched.py)
+# Comparaison a budget de requetes egal (genere par purpleloop budget)
 
 Meilleur de 2 : toutes les combinaisons de 2 essais « seul » parmi les essais disponibles (10 combinaisons), choix par le critere du DEV (utilisable, sous le seuil, detection). Les combinaisons ne sont pas independantes : a lire comme un ordre de grandeur, pas comme une probabilite.
 

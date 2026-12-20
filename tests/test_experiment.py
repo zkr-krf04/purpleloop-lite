@@ -1,12 +1,9 @@
-import sys
 from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-import experiment as ex  # noqa: E402
-import llm  # noqa: E402
-import prompts  # noqa: E402
+from purpleloop import experiment as ex
+from purpleloop import llm, prompts
 
 INV = {
     "evenements_lsass": 10,

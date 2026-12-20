@@ -3,7 +3,7 @@
 Une ligne par regle : alertes benignes au test (pour 100 acces a LSASS), avec le seuil fixe
 avant le test, et la detection dev / test ecrite a droite.
 
-Usage : python scripts/make_figures.py   (lancer d'abord scripts/make_results.py)
+Usage : purpleloop figures   (lancer d'abord purpleloop report)
 """
 from __future__ import annotations
 
@@ -12,10 +12,11 @@ from pathlib import Path
 
 import matplotlib
 
+from .loader import ROOT
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent.parent
 CSV = ROOT / "results" / "resultats.csv"
 OUT = ROOT / "results" / "figure_resultats.png"
 FP_MAX = 1.0
@@ -78,5 +79,10 @@ def draw(rows: list, out: Path = OUT) -> Path:
     return out
 
 
-if __name__ == "__main__":
+def main(argv=None) -> int:
     print(f"Ecrit : {draw(load())}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

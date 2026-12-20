@@ -1,8 +1,8 @@
-# Dependances directes (versions utilisees pour les resultats).
-# Les versions transitives exactes sont dans requirements-lock.txt.
+# Versions exactes utilisees pour les resultats (les plages compatibles sont dans pyproject.toml).
+# Installation : pip install -r requirements.txt && pip install -e .
 pySigma==2.1.0
 PyYAML==6.0.4
 google-genai==3.6.1
-pytest==9.2.0
 matplotlib==3.11.2
+pytest==9.2.0
 ruff==0.17.7

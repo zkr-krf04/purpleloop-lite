@@ -1,7 +1,0 @@
-line-length = 140
-target-version = "py313"
-
-[lint]
-# E/F : erreurs et noms indefinis ; I : ordre des imports ; B : pieges courants ; UP : syntaxe moderne
-select = ["E", "F", "I", "B", "UP"]
-ignore = ["E402"]  # imports apres sys.path.insert dans les scripts et les tests

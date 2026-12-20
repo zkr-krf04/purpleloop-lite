@@ -1,9 +1,5 @@
-import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "scripts"))
-import make_figures as mf  # noqa: E402
+from purpleloop import figures as mf
 
 CSV = """regle,mode,dev_detectes,test_benin_alertes,test_benin_pour_100,test_detectes
 seul_x_r1_i1,seul,6/6,649,13.785,3/4

@@ -1,13 +1,7 @@
 import json
-import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
-import clean_paths as cp  # noqa: E402
-
-import loader  # noqa: E402
+from purpleloop import clean_paths as cp
+from purpleloop import loader
 
 
 def test_chemins_retires_et_utf16_converti(tmp_path):

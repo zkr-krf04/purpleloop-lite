@@ -8,7 +8,7 @@ Lit : deux rapports de reports/runs/ (un « seul », un « boucle ») et, si pre
 reports/eval_<regle>_test.json (resultats test deja produits).
 Ecrit : results/comparaison_budget.md
 
-Usage : python scripts/budget_matched.py [--seul REPORT] [--boucle REPORT]
+Usage : purpleloop budget [--seul REPORT] [--boucle REPORT]
 """
 from __future__ import annotations
 
@@ -16,13 +16,10 @@ import argparse
 import itertools
 import json
 import statistics
-import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "src"))
-
-import experiment as ex  # noqa: E402
+from . import experiment as ex
+from .loader import ROOT
 
 FP_MAX = 1.0
 DEFAULT_SEUL = "seul_20261209_111906.json"
@@ -78,7 +75,7 @@ def compare(seul_runs: list, boucle_runs: list, reports: Path) -> tuple:
 
 
 def to_markdown(rows: list, k: int, n_sub: int) -> str:
-    L = ["# Comparaison a budget de requetes egal (genere par scripts/budget_matched.py)", "",
+    L = ["# Comparaison a budget de requetes egal (genere par purpleloop budget)", "",
          f"Meilleur de {k} : toutes les combinaisons de {k} essais « seul » parmi les essais disponibles "
          f"({n_sub} combinaisons), choix par le critere du DEV (utilisable, sous le seuil, detection). "
          "Les combinaisons ne sont pas independantes : a lire comme un ordre de grandeur, pas comme une "

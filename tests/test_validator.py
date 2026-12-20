@@ -1,8 +1,5 @@
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-import validator as v  # noqa: E402
+from purpleloop import validator as v
 
 INV = {
     "evenements_lsass": 10,

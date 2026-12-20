@@ -5,8 +5,8 @@ sont designes que par leur identifiant neutre. Le jeu de TEST est bloque sauf
 si --allow-test est donne : la boucle de correction ne doit jamais le voir.
 
 Usage :
-    python src/evaluator.py --rule rules/ref_T1003.yml --scope dev
-    python src/evaluator.py --rule rules/x.yml --scope test --allow-test --negatives
+    purpleloop eval --rule rules/ref_T1003.yml --scope dev
+    purpleloop eval --rule rules/x.yml --scope test --allow-test --negatives
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-import loader
+from . import loader
 
 DEFAULT_MAPPING = loader.ROOT / "tools" / "chainsaw" / "mappings" / "sigma-event-logs-all.yml"
 ROLE_NEGATIF = "autre_technique"
@@ -137,7 +137,7 @@ def main(argv=None) -> int:
         n_err += ns["erreurs"]
 
     if args.benign:
-        import benign  # import tardif : benign depend de evaluator
+        from . import benign  # import tardif : benign depend de evaluator
 
         files = benign.load_benign(args.scope)
         ben = benign.evaluate_benign(rule, files, chainsaw, mapping)

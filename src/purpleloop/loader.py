@@ -5,14 +5,15 @@ jamais par leur nom d'origine : certains noms declenchent l'antivirus quand ils
 apparaissent dans une ligne de commande.
 
 Usage (depuis la racine du projet, venv active) :
-    python src/loader.py split
-    python src/loader.py inventory
+    purpleloop data split
+    purpleloop data inventory
 """
 from __future__ import annotations
 
 import argparse
 import csv
 import json
+import os
 import random
 import re
 import subprocess
@@ -21,7 +22,8 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+# Racine du depot (src/purpleloop/loader.py -> ../..). PURPLELOOP_ROOT permet de la changer.
+ROOT = Path(os.environ.get("PURPLELOOP_ROOT", Path(__file__).resolve().parents[2])).resolve()
 MANIFEST = ROOT / "reports" / "manifest_all.csv"
 NEUTRAL_DIR = ROOT / "data" / "neutral_all"
 SPLIT_FILE = ROOT / "reports" / "split_T1003_001.json"

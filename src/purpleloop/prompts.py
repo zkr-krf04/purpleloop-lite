@@ -7,7 +7,7 @@ sur les variantes de renommage).
 """
 from __future__ import annotations
 
-from validator import MIN_COVERAGE
+from .validator import MIN_COVERAGE
 
 TECHNIQUE_T1003_001 = {
     "id": "T1003.001",

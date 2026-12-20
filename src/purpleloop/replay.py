@@ -4,20 +4,16 @@ Pour un essai, affiche chaque iteration : resultat mesure, motifs de rejet, fich
 alertes benines (comptes et masques seulement) et ce qui a change dans la regle d'une iteration
 a la suivante.
 
-Usage : python scripts/replay_run.py reports/runs/boucle_20261209_114644.json --run 1
+Usage : purpleloop replay reports/runs/boucle_20261209_114644.json --run 1
 """
 from __future__ import annotations
 
 import argparse
 import difflib
 import json
-import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "src"))
-
-import experiment as ex  # noqa: E402
+from . import experiment as ex
 
 
 def describe(a: ex.Attempt) -> list:
