@@ -17,18 +17,30 @@ Technique mesurée : **T1003.001**. Projet individuel de Zakaria Karafi (EMSI, e
 
 ```mermaid
 flowchart LR
-    I[Inventaire des champs<br/>jeu DEV seulement] --> P[Prompt<br/>sans noms d'outils]
-    P --> L[Gemini]
-    L --> V[Validateur pySigma<br/>champs, condition, hex cités]
-    V -->|rejet : motifs| P
-    V --> C[Chainsaw]
-    C --> A[6 attaques dev]
-    C --> N[263 autres techniques]
-    C --> B[Corpus bénin dev<br/>SHA-256]
-    A & N & B --> F[Retour : fichiers ratés,<br/>comptes et masques seulement]
-    F -->|boucle, 5 itérations max| P
-    T[Test : 4 attaques + bénin test<br/>verrouillé --allow-test] -.->|une seule évaluation| R[Règles déclarées à l'avance]
+    subgraph IN["Entrées figées"]
+        A["Journaux d'attaque<br/>EVTX publics, X001…"]
+        T["Technique<br/>techniques/*.yaml"]
+        B["Corpus bénin<br/>Sysmon, SHA-256"]
+    end
+    subgraph PL["purpleloop"]
+        D["1. Données<br/>prepare, loader"]
+        G["2. Génération<br/>prompts, llm, validator"]
+        E["3. Évaluation<br/>evaluator, benign"]
+        X["4. Expérience<br/>seul, boucle"]
+        R["5. Rapports<br/>results, figures, budget, replay"]
+    end
+    GEM["API Gemini<br/>texte seulement"]
+    CS["Chainsaw 2.18.0"]
+    A --> D
+    T --> D
+    B --> E
+    D --> G --> E --> X --> R
+    G <--> GEM
+    E <--> CS
+    X -.->|"règles déclarées, une seule évaluation"| TEST["Test verrouillé<br/>4 attaques + bénin test"]
 ```
+
+Fonctionnement détaillé, rôle de chaque fichier et principes de conception : [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 - **Séparation par famille d'outils** : dev = 6 fichiers d'attaque, test = 4 ; corpus bénin coupé dans le
   temps (dev 55 945 événements, test 106 290). Le test n'est jamais vu par la boucle.
