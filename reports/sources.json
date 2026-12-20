@@ -1,0 +1,20 @@
+{
+  "commentaire": "Versions figees des sources et outils utilises pour les resultats publies. Le commit est verifie par 'purpleloop data prepare'.",
+  "evtx_attack_samples": {
+    "depot": "https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES",
+    "commit": "4ceed2f4706daf601c212a8f91c113dd85349a2c",
+    "dossier_local": "data/EVTX-ATTACK-SAMPLES",
+    "licence": "GPL-3.0 (LICENSE.GPL du depot) ; non redistribue ici"
+  },
+  "chainsaw": {
+    "version": "2.18.0",
+    "dossier_local": "tools/chainsaw",
+    "mapping": "tools/chainsaw/mappings/sigma-event-logs-all.yml"
+  },
+  "sysmon": {
+    "version": "15.22",
+    "schema": "4.91",
+    "configuration": "tools/sysmon-config/sysmonconfig-lsass.xml (corpus benin dev et test)"
+  },
+  "corpus_benin": "reports/benign_manifest.csv (empreintes SHA-256 ; fichiers non publies)"
+}

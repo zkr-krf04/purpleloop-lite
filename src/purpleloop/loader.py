@@ -5,8 +5,10 @@ jamais par leur nom d'origine : certains noms declenchent l'antivirus quand ils
 apparaissent dans une ligne de commande.
 
 Usage (depuis la racine du projet, venv active) :
-    purpleloop data split
-    purpleloop data inventory
+    purpleloop data prepare     copies neutres depuis le depot source (voir prepare.py)
+    purpleloop data check       verification des copies neutres
+    purpleloop data split       separation dev/test par groupe
+    purpleloop data inventory   inventaire des champs du dev
 """
 from __future__ import annotations
 
@@ -309,8 +311,28 @@ def main(argv=None) -> int:
     tq.add_argument(i)
     i.set_defaults(func=cmd_inventory)
 
+    for name, helptext in (("prepare", "recree les copies neutres depuis le depot source (empreintes verifiees)"),
+                           ("check", "verifie les copies neutres existantes")):
+        c = sub.add_parser(name, help=helptext)
+        tq.add_argument(c)
+        c.add_argument("--out", default=None, help="dossier des copies neutres (defaut : data/neutral_all)")
+        if name == "prepare":
+            c.add_argument("--source", default=None, help="clone d'EVTX-ATTACK-SAMPLES (defaut : data/EVTX-ATTACK-SAMPLES)")
+            c.add_argument("--allow-other-commit", action="store_true")
+        c.set_defaults(func=_cmd_prepare if name == "prepare" else _cmd_check)
+
     args = p.parse_args(argv)
     return args.func(args)
+
+
+def _cmd_prepare(args) -> int:
+    from . import prepare
+    return prepare.cmd_prepare(args, load_manifest(tq.load(args.technique).manifest))
+
+
+def _cmd_check(args) -> int:
+    from . import prepare
+    return prepare.cmd_check(args, load_manifest(tq.load(args.technique).manifest))
 
 
 if __name__ == "__main__":

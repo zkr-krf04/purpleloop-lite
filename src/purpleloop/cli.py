@@ -12,7 +12,7 @@ import sys
 from . import __version__
 
 COMMANDS = {
-    "data": ("loader", "Manifeste : decoupage dev/test (split) et inventaire des champs (inventory)"),
+    "data": ("loader", "Donnees : prepare, check, split (dev/test), inventory (champs du dev)"),
     "eval": ("evaluator", "Evaluer une regle avec Chainsaw (dev, ou test avec --allow-test)"),
     "run": ("experiment", "Experience seul ou boucle (dev uniquement ; appelle l'API)"),
     "report": ("results", "Regenerer results/resultats.md et .csv a partir de reports/"),

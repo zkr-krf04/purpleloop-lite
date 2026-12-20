@@ -90,6 +90,7 @@ src/purpleloop/   paquet Python, commande `purpleloop`
   evaluator.py    évaluation avec Chainsaw ; test verrouillé
   benign.py       corpus bénin figé (SHA-256), taux de faux positifs
   experiment.py   modes seul et boucle
+  prepare.py      copies neutres des journaux d'attaque, empreintes vérifiées
   results.py, figures.py, budget.py, replay.py, clean_paths.py   rapports (sans réseau ni évaluation)
 techniques/       une technique = un fichier YAML (source de journaux, événements cibles, champs, fichiers)
 tests/            pytest (faux LLM, aucune donnée requise)
@@ -119,13 +120,32 @@ utilise directement le code de `src/`.
 Clé API : fichier `.env` à la racine avec `GEMINI_API_KEY=...` (ignoré par Git). Les tests n'ont besoin ni de
 la clé, ni de Chainsaw, ni des données.
 
-Non versionnés et à fournir : `tools\chainsaw\` (Chainsaw 2.18.0 et son mapping Sigma), `data\neutral_all\`
-(copies d'EVTX-ATTACK-SAMPLES à identifiants neutres `X001…`), `data\benign\` (corpus bénin personnel, non
-publié). Détails de préparation : `docs/JOURNAL.md`.
+## Reproduire les données
+
+Les versions exactes des sources et des outils sont figées dans `reports/sources.json`.
+
+```powershell
+# 1. Journaux d'attaque publics, au commit utilisé pour les résultats
+git clone https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES data\EVTX-ATTACK-SAMPLES
+git -C data\EVTX-ATTACK-SAMPLES checkout 4ceed2f4706daf601c212a8f91c113dd85349a2c
+
+# 2. Copies à identifiant neutre (X001.evtx…), empreinte SHA-256 vérifiée pour chacune
+purpleloop data prepare
+purpleloop data check
+```
+
+Chainsaw 2.18.0 et son mapping Sigma vont dans `tools\chainsaw\` (non versionnés). Les copies neutres
+existent parce que Windows Defender bloque les commandes qui citent certains noms de fichiers d'origine.
+Le corpus bénin (`data\benign\`) vient d'un poste personnel et n'est pas publié : seules ses empreintes
+sont dans `reports/benign_manifest.csv`. Les colonnes `Detections` et `Eid10Lsass` du manifeste viennent
+du balayage initial des 277 fichiers (voir `docs/JOURNAL.md`).
 
 ## Commandes
 
 ```powershell
+# vérifier les données
+purpleloop data check
+
 # rejouer une exécution enregistrée (sans API ni données)
 purpleloop replay reports\runs\boucle_20261209_114644.json --run 1
 
