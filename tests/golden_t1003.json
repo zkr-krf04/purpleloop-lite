@@ -1,0 +1,26 @@
+{
+ "task": "Technique MITRE ATT&CK : T1003.001 - OS Credential Dumping: LSASS Memory\nUn adversaire lit la memoire du processus lsass.exe pour extraire des identifiants (mots de passe, hashes, tickets). Source de journaux : Sysmon evenement 10 (ProcessAccess), soit logsource Sigma category=process_access.\n\nlogsource a utiliser : product=windows, category=process_access\n\nStatistiques des donnees d'attaque disponibles (10 evenements d'acces a LSASS) :\nChamps utilisables :\n- CallTrace (10/10 evenements)\n- GrantedAccess (10/10 evenements)\n- SourceImage (10/10 evenements)\n- SourceUser (1/10 evenements) : RARE, a eviter\n- TargetImage (10/10 evenements)\n\nValeurs observees de GrantedAccess :\n- 0x1010 : 3 evenement(s)\n- 0x1000 : 2 evenement(s)\n\nModules les plus frequents dans CallTrace :\n- ntdll.dll : 10 evenement(s)\n- kernelbase.dll : 5 evenement(s)\n\nEcris la regle Sigma.",
+ "feedback": [
+  "Sur le jeu de developpement : 1/2 fichiers d'attaque detectes.",
+  "Fichier X1 non detecte ; ses acces LSASS : GrantedAccess=0x1010 ; modules CallTrace=dbghelp.dll, ntdll.dll",
+  "69 alertes sur le corpus benin de developpement (1.49 pour 100 acces a LSASS ; limite 1.0) ; masques GrantedAccess des evenements en alerte : 0x101000 (69). Ce sont des evenements normaux : la regle est trop large pour eux.",
+  "Avertissement : w"
+ ],
+ "inventory": {
+  "evenements_lsass": 1,
+  "champs_presents": {
+   "CallTrace": 1,
+   "GrantedAccess": 1,
+   "TargetImage": 1
+  },
+  "GrantedAccess": {
+   "0x1010": 1
+  },
+  "SourceImage_noms": {},
+  "CallTrace_modules": {
+   "ntdll.dll": 1,
+   "dbghelp.dll": 1,
+   "unknown(000)": 1
+  }
+ }
+}

@@ -16,11 +16,11 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import evaluator, loader
+from . import evaluator, loader, technique
 
 BENIGN_DIR = loader.ROOT / "data" / "benign"
 BENIGN_MANIFEST = loader.ROOT / "reports" / "benign_manifest.csv"
-COUNTS_CACHE = loader.ROOT / "reports" / "benign_lsass_counts.json"
+COUNTS_CACHE = technique.load().counts_cache  # T1003.001 ; chaque technique a son cache
 ROLES = ("dev", "test")
 _VERIFIED: set = set()
 
@@ -71,24 +71,32 @@ def verify(bf: BenignFile) -> None:
     _VERIFIED.add(bf.path)
 
 
-def lsass_access_count(chainsaw: Path, bf: BenignFile, cache: Path = COUNTS_CACHE, search=None) -> int:
-    """Nombre d'acces Sysmon 10 vers lsass.exe dans le fichier (mis en cache par empreinte)."""
-    search = search or (lambda c, p: loader.run_search(c, p, timeout=900))
+def target_count(chainsaw: Path, bf: BenignFile, tech: technique.Technique | None = None,
+                 cache: Path | None = None, search=None) -> int:
+    """Nombre d'evenements cibles de la technique dans le fichier (mis en cache par empreinte)."""
+    tech = tech or technique.load()
+    cache = cache or tech.counts_cache
+    search = search or (lambda c, p: loader.run_search(c, p, tech.search_expr, timeout=900))
     data = json.loads(cache.read_text(encoding="utf-8")) if cache.exists() else {}
     key = bf.sha256.upper()
     if key not in data:
-        data[key] = len(loader.lsass_access_events(search(chainsaw, bf.path)))
+        data[key] = len(tech.target_events(search(chainsaw, bf.path)))
         cache.write_text(json.dumps(data, indent=2), encoding="utf-8")
     return data[key]
 
 
-def alert_masks(detections: list) -> Counter:
-    """Masques GrantedAccess des evenements en alerte (rien d'autre)."""
+def lsass_access_count(chainsaw: Path, bf: BenignFile, cache: Path = COUNTS_CACHE, search=None) -> int:
+    """Acces a lsass.exe (T1003.001) : nom historique de target_count."""
+    return target_count(chainsaw, bf, technique.load("T1003.001"), cache, search)
+
+
+def alert_masks(detections: list, field: str = "GrantedAccess") -> Counter:
+    """Valeurs d'un champ des evenements en alerte (rien d'autre). Pour T1003.001 : les masques d'acces."""
     masks = Counter()
     for det in detections:
         d = det.get("document", {}).get("data", {}).get("Event", {}).get("EventData", {})
-        if "GrantedAccess" in d:
-            masks[str(d["GrantedAccess"]).lower()] += 1
+        if field in d:
+            masks[str(d[field]).lower()] += 1
     return masks
 
 
@@ -100,15 +108,21 @@ def rates(alertes: int, evenements: int, acces: int) -> dict:
 
 
 def evaluate_benign(rule: Path, files: list, chainsaw: Path, mapping: Path,
-                    hunt=None, count=None) -> dict:
+                    hunt=None, count=None, tech: technique.Technique | None = None) -> dict:
+    """Alertes sur le corpus benin. Les cles 'acces_lsass' et 'pour_100_acces' gardent leur nom
+    historique : elles designent les evenements cibles de la technique (acces a LSASS pour T1003.001)."""
+    tech = tech or technique.load()
     hunt = hunt or (lambda c, p, r, m: evaluator.hunt_json(c, p, r, m, timeout=900))
-    count = count or lsass_access_count
+    count = count or (lambda c, bf: target_count(c, bf, tech))
+    # On ne garde les valeurs du champ cle que si la technique l'autorise (jamais de texte libre)
+    keep_values = tech.retour_benin == "valeurs" and tech.champ_cle
     per_file, masks = {}, Counter()
     try:
         for bf in files:
             verify(bf)
             detections = hunt(chainsaw, bf.path, rule, mapping)
-            masks.update(alert_masks(detections))
+            if keep_values:
+                masks.update(alert_masks(detections, tech.champ_cle))
             per_file[bf.id] = {"alertes": len(detections), "evenements": bf.evenements,
                                "acces_lsass": count(chainsaw, bf)}
     except (RuntimeError, FileNotFoundError, subprocess.TimeoutExpired) as exc:

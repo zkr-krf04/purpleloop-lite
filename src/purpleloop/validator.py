@@ -23,7 +23,7 @@ from sigma.rule import SigmaRule
 
 MAX_BYTES = 20_000
 MIN_COVERAGE = 0.5
-DEFAULT_LOGSOURCE = {"product": "windows", "category": "process_access"}
+DEFAULT_LOGSOURCE = {"product": "windows", "category": "process_access"}  # T1003.001 ; les experiences passent celle de la technique
 _RESERVED = {"condition", "timeframe"}
 _FENCE = re.compile(r"```(?:ya?ml)?\s*\n(.*?)```", re.DOTALL | re.IGNORECASE)
 
@@ -85,7 +85,8 @@ def numeric_values(detection: dict) -> list:
 
 
 def _check_fields(names, inventory, min_coverage, errors, warnings):
-    total = inventory.get("evenements_lsass") or 0
+    # nombre d'evenements cibles (cle historique de T1003.001 acceptee)
+    total = inventory.get("evenements_cibles", inventory.get("evenements_lsass", 0)) or 0
     present = inventory.get("champs_presents", {})
     for name in names:
         count = present.get(name)

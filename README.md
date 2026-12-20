@@ -82,6 +82,7 @@ Lecture prudente :
 ```
 src/purpleloop/   paquet Python, commande `purpleloop`
   cli.py          point d'entrée : purpleloop <commande>
+  technique.py    lecture de techniques/<id>.yaml
   loader.py       manifeste, découpage dev/test, inventaire des champs
   validator.py    contrôle des règles (pySigma, champs, valeurs)
   llm.py          seul module qui parle à l'API Gemini
@@ -90,6 +91,7 @@ src/purpleloop/   paquet Python, commande `purpleloop`
   benign.py       corpus bénin figé (SHA-256), taux de faux positifs
   experiment.py   modes seul et boucle
   results.py, figures.py, budget.py, replay.py, clean_paths.py   rapports (sans réseau ni évaluation)
+techniques/       une technique = un fichier YAML (source de journaux, événements cibles, champs, fichiers)
 tests/            pytest (faux LLM, aucune donnée requise)
 pyproject.toml    métadonnées, dépendances, configuration ruff et pytest
 rules/      références ; rules/generated/ (règles des expériences) ; rules/exploration/ (essais)
@@ -145,6 +147,24 @@ purpleloop eval --rule rules\generated\<regle>.yml --scope test --allow-test --b
 # aide de chaque commande
 purpleloop <commande> --help
 ```
+
+## Ajouter une technique
+
+Tout ce qui est propre à une technique est décrit dans `techniques/<id>.yaml` : logsource Sigma, événement
+Sysmon et filtre des événements cibles, champ dont les valeurs sont données au LLM, contexte, libellés et
+fichiers. `techniques/T1003.001.yaml` sert de modèle commenté. Les commandes `data`, `eval` et `run` prennent
+`--technique <id>` (défaut : `T1003.001`) :
+
+```powershell
+purpleloop data split --technique T1059.001
+purpleloop data inventory --technique T1059.001
+purpleloop run --technique T1059.001 --mode boucle --runs 5
+```
+
+`retour_benin: comptes` interdit de renvoyer au LLM la moindre valeur issue du corpus bénin (seulement le
+nombre d'alertes et le taux), ce qu'il faut pour un champ en texte libre comme une ligne de commande.
+Des tests vérifient que le prompt, le retour de la boucle et l'inventaire de T1003.001 sont identiques à ceux
+qui ont produit les résultats publiés.
 
 ## Éthique et usage
 

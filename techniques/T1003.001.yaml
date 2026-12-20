@@ -1,0 +1,38 @@
+# Description d'une technique pour le banc. Tout ce qui est propre a la technique est ici ;
+# le code de src/purpleloop/ reste le meme d'une technique a l'autre.
+id: T1003.001
+nom: "OS Credential Dumping: LSASS Memory"
+description: >-
+  Un adversaire lit la memoire du processus lsass.exe pour extraire des identifiants
+  (mots de passe, hashes, tickets). Source de journaux : Sysmon evenement 10 (ProcessAccess),
+  soit logsource Sigma category=process_access.
+logsource: {product: windows, category: process_access}
+
+# Evenements cibles : ceux qui peuvent porter la technique. Ils servent a l'inventaire du dev
+# et de denominateur au taux de faux positifs sur le corpus benin.
+event_id: 10
+champ_cible: TargetImage
+cible_finit_par: [lsass.exe]
+
+# Libelles (prompts, retours de la boucle, affichages)
+libelle_evenements: "evenements d'acces a LSASS"
+unite: "acces a LSASS"
+unite_courte: "acces LSASS"
+
+# Champ dont les valeurs sont donnees au LLM (inventaire du dev) et, sur le corpus benin,
+# resumees dans le retour de la boucle si retour_benin vaut "valeurs".
+champ_cle: GrantedAccess
+libelle_valeurs_benignes: "masques GrantedAccess"
+retour_benin: valeurs          # valeurs : compte par valeur ; comptes : nombre d'alertes seulement
+
+# Contexte supplementaire sur les evenements du dev
+contexte_champ: CallTrace
+contexte_mode: modules_dll     # modules_dll (pile d'appels) ou nom_fichier (chemin d'un executable)
+champs_noms: [SourceImage]     # champs dont on compte les noms de fichier dans l'inventaire
+groupes_dev_imposes: [G1]      # groupe inspecte a la main avant le decoupage : jamais en test
+
+# Fichiers (chemins relatifs a la racine du depot ; noms historiques de T1003.001)
+manifeste: reports/manifest_all.csv
+fichier_split: reports/split_T1003_001.json
+fichier_inventaire: reports/inventaire_champs_dev.json
+cache_benin: reports/benign_lsass_counts.json

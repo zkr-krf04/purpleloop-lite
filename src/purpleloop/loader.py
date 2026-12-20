@@ -13,7 +13,6 @@ from __future__ import annotations
 import argparse
 import csv
 import json
-import os
 import random
 import re
 import subprocess
@@ -22,18 +21,21 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
-# Racine du depot (src/purpleloop/loader.py -> ../..). PURPLELOOP_ROOT permet de la changer.
-ROOT = Path(os.environ.get("PURPLELOOP_ROOT", Path(__file__).resolve().parents[2])).resolve()
-MANIFEST = ROOT / "reports" / "manifest_all.csv"
-NEUTRAL_DIR = ROOT / "data" / "neutral_all"
-SPLIT_FILE = ROOT / "reports" / "split_T1003_001.json"
-INVENTORY_FILE = ROOT / "reports" / "inventaire_champs_dev.json"
+from . import technique as tq
+from .paths import ROOT
 
-ROLE_POSITIF = "positif_T1003_001"
+NEUTRAL_DIR = ROOT / "data" / "neutral_all"
+# Valeurs de la technique par defaut (T1003.001) ; les commandes acceptent --technique.
+_DEFAULT = tq.load()
+MANIFEST = _DEFAULT.manifest
+SPLIT_FILE = _DEFAULT.split_file
+INVENTORY_FILE = _DEFAULT.inventory_file
+ROLE_POSITIF = _DEFAULT.role_positif
+SEARCH_EXPR = _DEFAULT.search_expr
+
 DEFAULT_SEED = 42
-PINNED_DEV = ("G1",)  # groupe deja inspecte a la main : il ne peut pas etre en test
+PINNED_DEV = _DEFAULT.groupes_dev_imposes  # groupes deja inspectes a la main : jamais en test
 N_DEV_EXTRA = 2       # groupes supplementaires tires au sort pour le dev
-SEARCH_EXPR = "Event.System.EventID: =10"
 
 
 @dataclass(frozen=True)
@@ -90,8 +92,8 @@ def load_manifest(path: Path = MANIFEST) -> list:
     return samples
 
 
-def positives(samples) -> list:
-    return [s for s in samples if s.role == ROLE_POSITIF]
+def positives(samples, role: str = ROLE_POSITIF) -> list:
+    return [s for s in samples if s.role == role]
 
 
 def by_group(samples) -> dict:
@@ -112,6 +114,7 @@ def split_groups(
     pinned_dev=PINNED_DEV,
     n_dev_extra: int = N_DEV_EXTRA,
     max_tries: int = 100,
+    role: str = ROLE_POSITIF,
 ) -> Split:
     """Un groupe (famille d'outil) n'est jamais des deux cotes.
 
@@ -121,7 +124,7 @@ def split_groups(
       - le test doit contenir au moins un groupe que la regle de reference rate
         entierement ; sinon on essaie seed+1, seed+2... (suite deterministe).
     """
-    groups = by_group(positives(samples))
+    groups = by_group(positives(samples, role))
     for g in pinned_dev:
         if g not in groups:
             raise ValueError(f"Groupe impose en dev introuvable : {g}")
@@ -148,15 +151,15 @@ def split_groups(
     raise ValueError("Aucune separation valide trouvee")
 
 
-def split_to_dict(samples, split: Split) -> dict:
-    groups = by_group(positives(samples))
+def split_to_dict(samples, split: Split, tech: tq.Technique = _DEFAULT) -> dict:
+    groups = by_group(positives(samples, tech.role_positif))
 
     def side(names):
         ids = sorted(s.id for g in names for s in groups[g])
         return {"groupes": list(names), "echantillons": ids}
 
     return {
-        "technique": "T1003.001",
+        "technique": tech.id,
         "graine_demandee": split.seed,
         "graine_utilisee": split.seed_used,
         "dev": side(split.dev_groups),
@@ -216,52 +219,56 @@ def run_search(chainsaw: Path, evtx: Path, expr: str = SEARCH_EXPR, timeout: int
     return parse_search_output(proc.stdout)
 
 
+def target_events(events, tech: tq.Technique = _DEFAULT) -> list:
+    """EventData des evenements cibles de la technique."""
+    return tech.target_events(events)
+
+
 def lsass_access_events(events) -> list:
-    out = []
-    for ev in events:
-        data = ev.get("Event", {}).get("EventData", {})
-        if str(data.get("TargetImage", "")).lower().endswith("lsass.exe"):
-            out.append(data)
-    return out
+    """Evenements cibles de T1003.001 (acces a lsass.exe) : nom historique."""
+    return target_events(events, tq.load("T1003.001"))
 
 
-def _basename(path: str) -> str:
-    return path.replace("\\", "/").rsplit("/", 1)[-1].lower()
+def total_events(inventory: dict) -> int:
+    """Nombre d'evenements cibles d'un inventaire (cle historique de T1003.001 acceptee)."""
+    return inventory.get("evenements_cibles", inventory.get("evenements_lsass", 0)) or 0
 
 
-def build_inventory(events_by_sample: dict) -> dict:
-    """Champs reellement presents, valeurs d'acces et modules de CallTrace."""
-    fields, access, sources, modules = Counter(), Counter(), Counter(), Counter()
+def build_inventory(events_by_sample: dict, tech: tq.Technique = _DEFAULT) -> dict:
+    """Champs reellement presents, valeurs du champ cle et elements de contexte (dev uniquement)."""
+    fields, key_values, context = Counter(), Counter(), Counter()
+    names = {f: Counter() for f in tech.champs_noms}
     n_events = 0
     for evs in events_by_sample.values():
         for data in evs:
             n_events += 1
             fields.update(data.keys())
-            if "GrantedAccess" in data:
-                access[str(data["GrantedAccess"]).lower()] += 1
-            if "SourceImage" in data:
-                sources[_basename(str(data["SourceImage"]))] += 1
-            for frame in str(data.get("CallTrace", "")).split("|"):
-                if frame:
-                    modules[_basename(frame.rsplit("+", 1)[0])] += 1
-    return {
-        "evenements_lsass": n_events,
-        "champs_presents": dict(sorted(fields.items())),
-        "GrantedAccess": dict(access.most_common()),
-        "SourceImage_noms": dict(sources.most_common()),
-        "CallTrace_modules": dict(modules.most_common()),
-    }
+            if tech.champ_cle and tech.champ_cle in data:
+                key_values[str(data[tech.champ_cle]).lower()] += 1
+            for f, counter in names.items():
+                if f in data:
+                    counter[tq.basename(data[f])] += 1
+            context.update(tech.context_items(data))
+    inv = {"technique": tech.id, "evenements_cibles": n_events, "champs_presents": dict(sorted(fields.items()))}
+    if tech.champ_cle:
+        inv[tech.champ_cle] = dict(key_values.most_common())
+    for f, counter in names.items():
+        inv[f"{f}_noms"] = dict(counter.most_common())
+    if tech.context_key:
+        inv[tech.context_key] = dict(context.most_common())
+    return inv
 
 
 # --------------------------------------------------------------------------
 # Ligne de commande
 # --------------------------------------------------------------------------
 def cmd_split(args) -> int:
-    samples = load_manifest(Path(args.manifest))
-    split = split_groups(samples, seed=args.seed)
-    result = split_to_dict(samples, split)
-    SPLIT_FILE.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"Ecrit : {SPLIT_FILE}")
+    tech = tq.load(args.technique)
+    samples = load_manifest(Path(args.manifest) if args.manifest else tech.manifest)
+    split = split_groups(samples, seed=args.seed, pinned_dev=tech.groupes_dev_imposes, role=tech.role_positif)
+    result = split_to_dict(samples, split, tech)
+    tech.split_file.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"Ecrit : {tech.split_file}")
     print(f"dev  : groupes {result['dev']['groupes']} -> {len(result['dev']['echantillons'])} fichiers")
     print(f"test : groupes {result['test']['groupes']} -> {len(result['test']['echantillons'])} fichiers")
     print(f"graine utilisee : {split.seed_used}")
@@ -270,18 +277,19 @@ def cmd_split(args) -> int:
 
 def cmd_inventory(args) -> int:
     # Uniquement les echantillons DEV : le test ne doit jamais alimenter le prompt.
-    split = json.loads(SPLIT_FILE.read_text(encoding="utf-8"))
+    tech = tq.load(args.technique)
+    split = json.loads(tech.split_file.read_text(encoding="utf-8"))
     chainsaw = find_chainsaw(args.chainsaw)
     events = {}
     for sid in split["dev"]["echantillons"]:
         evtx = NEUTRAL_DIR / f"{sid}.evtx"
         if not evtx.exists():
             raise FileNotFoundError(f"Copie neutre absente : {evtx}")
-        events[sid] = lsass_access_events(run_search(chainsaw, evtx))
-    inv = build_inventory(events)
-    INVENTORY_FILE.write_text(json.dumps(inv, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"Ecrit : {INVENTORY_FILE}")
-    print(f"{inv['evenements_lsass']} evenements d'acces LSASS dans le dev")
+        events[sid] = target_events(run_search(chainsaw, evtx, tech.search_expr), tech)
+    inv = build_inventory(events, tech)
+    tech.inventory_file.write_text(json.dumps(inv, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"Ecrit : {tech.inventory_file}")
+    print(f"{inv['evenements_cibles']} {tech.libelle_evenements} dans le dev")
     print("champs :", ", ".join(inv["champs_presents"]))
     return 0
 
@@ -291,12 +299,14 @@ def main(argv=None) -> int:
     sub = p.add_subparsers(dest="command", required=True)
 
     s = sub.add_parser("split", help="calcule la separation dev/test par groupe")
-    s.add_argument("--manifest", default=str(MANIFEST))
+    s.add_argument("--manifest", default=None, help="defaut : le manifeste de la technique")
+    tq.add_argument(s)
     s.add_argument("--seed", type=int, default=DEFAULT_SEED)
     s.set_defaults(func=cmd_split)
 
     i = sub.add_parser("inventory", help="inventaire des champs sur le dev uniquement")
     i.add_argument("--chainsaw", default=None)
+    tq.add_argument(i)
     i.set_defaults(func=cmd_inventory)
 
     args = p.parse_args(argv)

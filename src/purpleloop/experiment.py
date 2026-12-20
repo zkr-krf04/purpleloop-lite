@@ -21,7 +21,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import benign, evaluator, llm, loader, prompts, validator
+from . import benign, evaluator, llm, loader, prompts, technique, validator
 
 RUNS_DIR = loader.ROOT / "reports" / "runs"
 RULES_DIR = loader.ROOT / "rules" / "generated"
@@ -30,12 +30,12 @@ RULES_DIR = loader.ROOT / "rules" / "generated"
 @dataclass
 class Context:
     inventory: dict
-    events: dict           # id -> evenements LSASS du dev
+    events: dict           # id -> evenements cibles du dev
     pos_ids: list
     neg_ids: list
     rules_dir: Path
     tag: str
-    technique: dict = field(default_factory=lambda: prompts.TECHNIQUE_T1003_001)
+    tech: technique.Technique = field(default_factory=technique.load)
     amb_ids: list = field(default_factory=list)  # information seulement, jamais dans le score
     benign_eval: object = None        # fonction chemin_de_regle -> resultat sur le corpus benin DEV
     fp_max_per_100: float = 1.0       # PROVISOIRE : a fixer apres les mesures de reference
@@ -81,19 +81,19 @@ def is_success(a: Attempt) -> bool:
             and a.pos_detected == a.pos_total and a.neg_flagged == 0 and a.ben_ok is not False)
 
 
-def describe_events(events: list) -> str:
-    access = sorted({str(e.get("GrantedAccess", "?")).lower() for e in events})
-    mods = sorted({m for e in events for m in _dlls(e)})
-    return f"GrantedAccess={', '.join(access) or '?'} ; modules CallTrace={', '.join(mods[:8]) or '?'}"
-
-
-def _dlls(event: dict) -> list:
-    out = []
-    for frame in str(event.get("CallTrace", "")).split("|"):
-        name = frame.rsplit("+", 1)[0].replace("\\", "/").rsplit("/", 1)[-1].lower()
-        if name.endswith(".dll"):
-            out.append(name)
-    return out
+def describe_events(events: list, tech: technique.Technique | None = None) -> str:
+    """Resume d'evenements d'attaque du DEV pour le retour de la boucle (jamais d'evenements benins)."""
+    tech = tech or technique.load()
+    parts = []
+    if tech.champ_cle:
+        values = sorted({str(e.get(tech.champ_cle, "?")).lower() for e in events})
+        parts.append(f"{tech.champ_cle}={', '.join(values) or '?'}")
+    if tech.contexte_champ:
+        items = sorted({i for e in events for i in tech.context_items(e)
+                        if tech.contexte_mode != "modules_dll" or i.endswith(".dll")})
+        label = f"modules {tech.contexte_champ}" if tech.contexte_mode == "modules_dll" else tech.contexte_champ
+        parts.append(f"{label}={', '.join(items[:8]) or '?'}")
+    return " ; ".join(parts) or "?"
 
 
 def build_feedback(a: Attempt, ctx: Context) -> list:
@@ -104,16 +104,21 @@ def build_feedback(a: Attempt, ctx: Context) -> list:
         return [f"Chainsaw n'a pas pu utiliser la regle : {a.chainsaw_error}"]
     lines.append(f"Sur le jeu de developpement : {a.pos_detected}/{a.pos_total} fichiers d'attaque detectes.")
     for sid in a.missed:
-        lines.append(f"Fichier {sid} non detecte ; ses acces LSASS : {describe_events(ctx.events.get(sid, []))}")
+        lines.append(f"Fichier {sid} non detecte ; ses {ctx.tech.unite_courte} : "
+                     f"{describe_events(ctx.events.get(sid, []), ctx.tech)}")
     if a.neg_flagged:
         lines.append(f"{a.neg_flagged}/{a.neg_total} fichiers d'autres techniques declenchent une alerte : "
                      "la regle est trop large (faux positifs).")
     if a.ben_alertes:
-        masks = ", ".join(f"{k} ({v})" for k, v in a.ben_masks.items()) or "?"
+        # Corpus benin : uniquement des comptes, et les valeurs du champ cle si la technique
+        # l'autorise (masques d'acces) ; jamais de ligne de commande ni de chemin.
+        detail = ""
+        if ctx.tech.retour_benin == "valeurs":
+            masks = ", ".join(f"{k} ({v})" for k, v in a.ben_masks.items()) or "?"
+            detail = f"{ctx.tech.libelle_valeurs_benignes} des evenements en alerte : {masks}. "
         lines.append(f"{a.ben_alertes} alertes sur le corpus benin de developpement "
-                     f"({a.ben_per_100} pour 100 acces a LSASS ; limite {ctx.fp_max_per_100}) ; "
-                     f"masques GrantedAccess des evenements en alerte : {masks}. "
-                     "Ce sont des evenements normaux : la regle est trop large pour eux.")
+                     f"({a.ben_per_100} pour 100 {ctx.tech.unite} ; limite {ctx.fp_max_per_100}) ; "
+                     f"{detail}Ce sont des evenements normaux : la regle est trop large pour eux.")
     if a.pos_detected == 0:
         lines.append("Aucune alerte : verifie les valeurs des champs et la condition.")
     lines += [f"Avertissement : {w}" for w in a.warnings]
@@ -123,7 +128,7 @@ def build_feedback(a: Attempt, ctx: Context) -> list:
 def run_attempt(client, ctx: Context, run: int, it: int, prompt: str, evaluate_fn) -> Attempt:
     reply = client.generate(prompts.SYSTEM, prompt)
     yaml_text = validator.extract_yaml(reply.text)
-    v = validator.validate_rule(yaml_text, ctx.inventory)
+    v = validator.validate_rule(yaml_text, ctx.inventory, logsource=ctx.tech.logsource)
     a = Attempt(run=run, iteration=it, prompt_tokens=reply.prompt_tokens,
                 output_tokens=reply.output_tokens, seconds=reply.seconds,
                 raw=reply.text, yaml=yaml_text, valid=v.ok, errors=v.errors,
@@ -169,12 +174,12 @@ def run_attempt(client, ctx: Context, run: int, it: int, prompt: str, evaluate_f
 
 
 def run_seul(client, ctx, runs, evaluate_fn) -> list:
-    task = prompts.build_task_prompt(ctx.technique, ctx.inventory)
+    task = prompts.build_task_prompt(ctx.tech, ctx.inventory)
     return [[run_attempt(client, ctx, r, 1, task, evaluate_fn)] for r in range(1, runs + 1)]
 
 
 def run_boucle(client, ctx, runs, max_iter, evaluate_fn) -> list:
-    task = prompts.build_task_prompt(ctx.technique, ctx.inventory)
+    task = prompts.build_task_prompt(ctx.tech, ctx.inventory)
     all_runs = []
     for r in range(1, runs + 1):
         attempts, prompt = [], task
@@ -193,20 +198,23 @@ def best_of(attempts: list) -> Attempt:
 
 
 def load_dev_context(chainsaw: Path, with_negatives: bool, tag: str, mapping: Path | None = None,
-                     with_benign: bool = False, fp_max: float = 1.0) -> Context:
-    manifest = loader.load_manifest()
-    split = json.loads(loader.SPLIT_FILE.read_text(encoding="utf-8"))
+                     with_benign: bool = False, fp_max: float = 1.0,
+                     tech: technique.Technique | None = None) -> Context:
+    tech = tech or technique.load()
+    manifest = loader.load_manifest(tech.manifest)
+    split = json.loads(tech.split_file.read_text(encoding="utf-8"))
     pos_ids = list(split["dev"]["echantillons"])
-    events = {sid: loader.lsass_access_events(loader.run_search(chainsaw, loader.NEUTRAL_DIR / f"{sid}.evtx"))
+    events = {sid: tech.target_events(loader.run_search(chainsaw, loader.NEUTRAL_DIR / f"{sid}.evtx",
+                                                         tech.search_expr))
               for sid in pos_ids}
     neg_ids = [s.id for s in manifest if s.role == evaluator.ROLE_NEGATIF] if with_negatives else []
     amb_ids = [s.id for s in manifest if s.role == "ambigu_exclu"]
     benign_eval = None
     if with_benign:
         files = benign.load_benign("dev")  # le corpus benin de TEST n'est jamais charge ici
-        benign_eval = lambda path: benign.evaluate_benign(path, files, chainsaw, mapping)  # noqa: E731
-    return Context(inventory=loader.build_inventory(events), events=events, pos_ids=pos_ids,
-                   neg_ids=neg_ids, rules_dir=RULES_DIR, tag=tag, amb_ids=amb_ids,
+        benign_eval = lambda path: benign.evaluate_benign(path, files, chainsaw, mapping, tech=tech)  # noqa: E731
+    return Context(inventory=loader.build_inventory(events, tech), events=events, pos_ids=pos_ids,
+                   neg_ids=neg_ids, rules_dir=RULES_DIR, tag=tag, tech=tech, amb_ids=amb_ids,
                    benign_eval=benign_eval, fp_max_per_100=fp_max)
 
 
@@ -241,16 +249,20 @@ def main(argv=None) -> int:
     p.add_argument("--no-negatives", action="store_true")
     p.add_argument("--no-benign", action="store_true", help="ignore le corpus benin de dev")
     p.add_argument("--max-fp-per-100", type=float, default=1.0,
-                   help="seuil PROVISOIRE d'alertes benignes pour 100 acces a LSASS")
+                   help="seuil d'alertes benignes pour 100 evenements cibles (fixe avant le test)")
     p.add_argument("--chainsaw", default=None)
     p.add_argument("--mapping", default=str(evaluator.DEFAULT_MAPPING))
+    technique.add_argument(p)
     args = p.parse_args(argv)
 
+    tech = technique.load(args.technique)
     llm.load_dotenv_minimal(loader.ROOT / ".env")
-    tag = f"{args.mode}_{datetime.now(UTC).strftime('%Y%m%d_%H%M%S')}"
+    # T1003.001 garde ses noms historiques ; les autres techniques sont prefixees
+    prefix = "" if tech.id == technique.DEFAULT_ID else f"{tech.slug}_"
+    tag = f"{prefix}{args.mode}_{datetime.now(UTC).strftime('%Y%m%d_%H%M%S')}"
     chainsaw = loader.find_chainsaw(args.chainsaw)
     ctx = load_dev_context(chainsaw, not args.no_negatives, tag, Path(args.mapping),
-                           not args.no_benign, args.max_fp_per_100)
+                           not args.no_benign, args.max_fp_per_100, tech)
     evaluate_fn = functools.partial(evaluator.evaluate, chainsaw=chainsaw, mapping=Path(args.mapping))
     budget = llm.RequestBudget(args.max_requests)
     client = llm.GeminiClient(budget, model=args.model, temperature=args.temperature)
@@ -268,7 +280,7 @@ def main(argv=None) -> int:
     summary = summarize_runs(all_runs) if all_runs else {}
     report = {
         "date": datetime.now(UTC).isoformat(timespec="seconds"),
-        "mode": args.mode, "modele": client.model, "temperature": args.temperature,
+        "technique": tech.id, "mode": args.mode, "modele": client.model, "temperature": args.temperature,
         "essais_demandes": args.runs, "iterations_max": args.max_iter,
         "requetes_utilisees": budget.used, "statut": status,
         "dev": {"positifs": ctx.pos_ids, "negatifs": len(ctx.neg_ids)},

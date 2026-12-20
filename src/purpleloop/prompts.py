@@ -7,18 +7,12 @@ sur les variantes de renommage).
 """
 from __future__ import annotations
 
+from . import technique
+from .technique import Technique
 from .validator import MIN_COVERAGE
 
-TECHNIQUE_T1003_001 = {
-    "id": "T1003.001",
-    "nom": "OS Credential Dumping: LSASS Memory",
-    "description": (
-        "Un adversaire lit la memoire du processus lsass.exe pour extraire des "
-        "identifiants (mots de passe, hashes, tickets). Source de journaux : Sysmon "
-        "evenement 10 (ProcessAccess), soit logsource Sigma category=process_access."
-    ),
-    "logsource": {"product": "windows", "category": "process_access"},
-}
+# Technique des resultats publies, decrite dans techniques/T1003.001.yaml
+TECHNIQUE_T1003_001 = technique.load("T1003.001")
 
 IGNORED_FIELDS = {
     "UtcTime", "RuleName", "SourceProcessGUID", "TargetProcessGUID",
@@ -43,26 +37,33 @@ def _fmt_counts(d: dict, limit: int | None = None) -> str:
     return "\n".join(f"- {k} : {v} evenement(s)" for k, v in items) or "- (aucune)"
 
 
-def build_task_prompt(technique: dict, inventory: dict) -> str:
-    total = inventory.get("evenements_lsass", 0)
+def build_task_prompt(tech: Technique, inventory: dict) -> str:
+    total = inventory.get("evenements_cibles", inventory.get("evenements_lsass", 0))
     fields = []
     for name, count in sorted(inventory.get("champs_presents", {}).items()):
         if name in IGNORED_FIELDS:
             continue
         rare = total and count / total < MIN_COVERAGE
         fields.append(f"- {name} ({count}/{total} evenements)" + (" : RARE, a eviter" if rare else ""))
-    dlls = {m: c for m, c in inventory.get("CallTrace_modules", {}).items() if m.endswith(".dll")}
-    ls = technique["logsource"]
-    return (
-        f"Technique MITRE ATT&CK : {technique['id']} - {technique['nom']}\n"
-        f"{technique['description']}\n\n"
+    ls = tech.logsource
+    parts = [
+        f"Technique MITRE ATT&CK : {tech.id} - {tech.nom}\n"
+        f"{tech.description}\n\n"
         f"logsource a utiliser : product={ls['product']}, category={ls['category']}\n\n"
-        f"Statistiques des donnees d'attaque disponibles ({total} evenements d'acces a LSASS) :\n"
-        "Champs utilisables :\n" + "\n".join(fields) + "\n\n"
-        "Valeurs observees de GrantedAccess :\n" + _fmt_counts(inventory.get("GrantedAccess", {})) + "\n\n"
-        "Modules les plus frequents dans CallTrace :\n" + _fmt_counts(dlls, 15) + "\n\n"
-        "Ecris la regle Sigma."
-    )
+        f"Statistiques des donnees d'attaque disponibles ({total} {tech.libelle_evenements}) :\n"
+        "Champs utilisables :\n" + "\n".join(fields)
+    ]
+    if tech.champ_cle:
+        parts.append(f"Valeurs observees de {tech.champ_cle} :\n" + _fmt_counts(inventory.get(tech.champ_cle, {})))
+    if tech.context_key:
+        items = inventory.get(tech.context_key, {})
+        if tech.contexte_mode == "modules_dll":
+            items = {m: c for m, c in items.items() if m.endswith(".dll")}
+            label = f"Modules les plus frequents dans {tech.contexte_champ} :\n"
+        else:
+            label = f"Noms de fichier les plus frequents dans {tech.contexte_champ} :\n"
+        parts.append(label + _fmt_counts(items, 15))
+    return "\n\n".join(parts) + "\n\nEcris la regle Sigma."
 
 
 def build_feedback_prompt(task_prompt: str, previous_yaml: str, feedback_lines: list) -> str:

@@ -19,7 +19,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import loader
+from . import loader, technique
 
 DEFAULT_MAPPING = loader.ROOT / "tools" / "chainsaw" / "mappings" / "sigma-event-logs-all.yml"
 ROLE_NEGATIF = "autre_technique"
@@ -106,17 +106,19 @@ def main(argv=None) -> int:
     p.add_argument("--chainsaw", default=None)
     p.add_argument("--mapping", default=str(DEFAULT_MAPPING))
     p.add_argument("--out", default=None)
+    technique.add_argument(p)
     args = p.parse_args(argv)
 
+    tech = technique.load(args.technique)
     rule = Path(args.rule)
-    split = json.loads(loader.SPLIT_FILE.read_text(encoding="utf-8"))
+    split = json.loads(tech.split_file.read_text(encoding="utf-8"))
     ids = select_ids(args.scope, split, args.allow_test)
     chainsaw, mapping = loader.find_chainsaw(args.chainsaw), Path(args.mapping)
 
     pos = evaluate(rule, ids, chainsaw, mapping)
     report = {
         "date": datetime.now(UTC).isoformat(timespec="seconds"),
-        "regle": loader.relative_to_root(rule), "regle_sha256": sha256_of(rule), "scope": args.scope,
+        "technique": tech.id, "regle": loader.relative_to_root(rule), "regle_sha256": sha256_of(rule), "scope": args.scope,
         "positifs": {"resultats": pos, "resume": summarize(pos)},
     }
     for sid, r in pos.items():
@@ -127,7 +129,7 @@ def main(argv=None) -> int:
 
     n_err = s["erreurs"]
     if args.negatives:
-        neg_ids = [x.id for x in loader.load_manifest() if x.role == ROLE_NEGATIF]
+        neg_ids = [x.id for x in loader.load_manifest(tech.manifest) if x.role == ROLE_NEGATIF]
         neg = evaluate(rule, neg_ids, chainsaw, mapping)
         report["negatifs"] = {"resultats": neg, "resume": summarize(neg)}
         ns = report["negatifs"]["resume"]
@@ -140,7 +142,7 @@ def main(argv=None) -> int:
         from . import benign  # import tardif : benign depend de evaluator
 
         files = benign.load_benign(args.scope)
-        ben = benign.evaluate_benign(rule, files, chainsaw, mapping)
+        ben = benign.evaluate_benign(rule, files, chainsaw, mapping, tech=tech)
         report["benin"] = ben
         if "erreur" in ben:
             print(f"benin {args.scope} : ERREUR {ben['erreur']}")
@@ -148,7 +150,7 @@ def main(argv=None) -> int:
         else:
             print(f"benin {args.scope} : {ben['alertes']} alertes sur {ben['evenements']} evenements "
                   f"({ben['pour_10000_evenements']} pour 10000 evenements ; "
-                  f"{ben['pour_100_acces']} pour 100 acces LSASS sur {ben['acces_lsass']}) "
+                  f"{ben['pour_100_acces']} pour 100 {tech.unite_courte} sur {ben['acces_lsass']}) "
                   f"masques en alerte : {ben['masques_en_alerte']}")
 
     out = Path(args.out) if args.out else loader.ROOT / "reports" / f"eval_{rule.stem}_{args.scope}.json"

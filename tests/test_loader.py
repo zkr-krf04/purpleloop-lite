@@ -101,7 +101,7 @@ def test_inventaire():
         {"Event": {"EventData": {"TargetImage": r"C:\Windows\system32\notepad.exe"}}},
     ]
     inv = loader.build_inventory({"X1": loader.lsass_access_events(ev)})
-    assert inv["evenements_lsass"] == 1
+    assert loader.total_events(inv) == 1 and inv["technique"] == "T1003.001"
     assert "SourceUser" not in inv["champs_presents"]
     assert inv["GrantedAccess"] == {"0x1010": 1}
     assert inv["CallTrace_modules"]["ntdll.dll"] == 1
