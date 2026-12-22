@@ -7,6 +7,8 @@ apparaissent dans une ligne de commande.
 Usage (depuis la racine du projet, venv active) :
     purpleloop data prepare     copies neutres depuis le depot source (voir prepare.py)
     purpleloop data check       verification des copies neutres
+    purpleloop data scan        presence d'une technique par fichier, grille de qualification
+    purpleloop data qualify     controle de la grille remplie (verite terrain)
     purpleloop data split       separation dev/test par groupe
     purpleloop data inventory   inventaire des champs du dev
 """
@@ -311,6 +313,16 @@ def main(argv=None) -> int:
     tq.add_argument(i)
     i.set_defaults(func=cmd_inventory)
 
+    sc = sub.add_parser("scan", help="compte les evenements cibles d'une technique (attaques et benin dev)")
+    tq.add_argument(sc)
+    sc.add_argument("--chainsaw", default=None)
+    sc.add_argument("--no-benign", action="store_true", help="ne pas compter le corpus benin")
+    sc.set_defaults(func=_cmd_scan)
+
+    q = sub.add_parser("qualify", help="controle la grille de qualification et la faisabilite")
+    tq.add_argument(q)
+    q.set_defaults(func=_cmd_qualify)
+
     for name, helptext in (("prepare", "recree les copies neutres depuis le depot source (empreintes verifiees)"),
                            ("check", "verifie les copies neutres existantes")):
         c = sub.add_parser(name, help=helptext)
@@ -323,6 +335,16 @@ def main(argv=None) -> int:
 
     args = p.parse_args(argv)
     return args.func(args)
+
+
+def _cmd_scan(args) -> int:
+    from . import scan
+    return scan.cmd_scan(args)
+
+
+def _cmd_qualify(args) -> int:
+    from . import scan
+    return scan.cmd_qualify(args)
 
 
 def _cmd_prepare(args) -> int:

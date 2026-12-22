@@ -1,0 +1,28 @@
+# T1059.001 : PowerShell. Meme banc que T1003.001 ; seule cette configuration change.
+id: T1059.001
+nom: "Command and Scripting Interpreter: PowerShell"
+description: >-
+  Un adversaire utilise PowerShell pour executer des commandes ou des scripts : commandes encodees,
+  telechargement puis execution en memoire, fenetre cachee, contournement de la politique d'execution.
+  Source de journaux : Sysmon evenement 1 (creation de processus), soit logsource Sigma
+  category=process_creation.
+logsource: {product: windows, category: process_creation}
+
+# Evenements cibles : chaque lancement de PowerShell (Windows PowerShell et PowerShell 7).
+# Leur PRESENCE ne fait pas un positif : voir reports/qualification_T1059_001.csv (usage confirme par la documentation).
+event_id: 1
+champ_cible: Image
+cible_finit_par: [powershell.exe, pwsh.exe]
+
+libelle_evenements: "lancements de PowerShell"
+unite: "lancements de PowerShell"
+unite_courte: "lancements PowerShell"
+
+# Pas de champ cle : la ligne de commande est du texte libre qui citerait des noms d'outils ;
+# le LLM recoit les champs presents et le contexte (processus parent), pas les commandes.
+contexte_champ: ParentImage
+contexte_mode: nom_fichier
+# Corpus benin : uniquement des comptes, jamais une valeur (une ligne de commande du poste est personnelle)
+retour_benin: comptes
+
+manifeste: reports/manifest_T1059_001.csv

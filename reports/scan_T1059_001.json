@@ -1,0 +1,45 @@
+{
+  "technique": "T1059.001",
+  "date": "2026-12-22T18:46:29+00:00",
+  "evenement": "Event.System.EventID: =1",
+  "cible": "Image finit par ['powershell.exe', 'pwsh.exe']",
+  "attaques": {
+    "fichiers_balayes": 277,
+    "fichiers_presence": 12,
+    "evenements_cibles": 16,
+    "commandes_distinctes": 12,
+    "parents_distincts": 7,
+    "machines_jours_distincts": 12,
+    "par_tactique": {
+      "AutomatedTestingTools": 2,
+      "Credential Access": 2,
+      "Execution": 1,
+      "Lateral Movement": 4,
+      "Privilege Escalation": 3
+    },
+    "fichiers": {
+      "X006": 2,
+      "X007": 3,
+      "X017": 1,
+      "X030": 1,
+      "X118": 1,
+      "X137": 1,
+      "X156": 1,
+      "X157": 1,
+      "X159": 2,
+      "X226": 1,
+      "X243": 1,
+      "X250": 1
+    }
+  },
+  "erreurs": {},
+  "benin_dev": {
+    "dev": {
+      "evenements": 55945,
+      "cibles": 4371,
+      "commandes_distinctes": 11,
+      "parents_distincts": 6,
+      "jours": 6
+    }
+  }
+}
