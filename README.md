@@ -4,13 +4,14 @@
 usable Sigma detection rules for a MITRE ATT&CK technique, and whether a correction loop improves
 the result. Rules are validated with pySigma, evaluated with Chainsaw on public EVTX attack samples
 and on a benign Sysmon corpus frozen by SHA-256, and compared in two modes: *LLM alone* and
-*LLM with correction loop*. Applied here to **T1003.001** (LSASS memory credential dumping).
+*LLM with correction loop*. Applied here to **T1003.001** (LSASS memory credential dumping). A second technique,
+**T1059.001** (PowerShell), was audited and closed without a score: too few confirmed samples.
 Single-author project (EMSI, 2026). Small samples: findings, not statistics.
 
 **FR —** Banc de mesure en ligne de commande : un LLM écrit une règle Sigma, elle est validée
 (pySigma), testée avec Chainsaw sur des journaux d'attaque publics et sur un corpus bénin figé, puis
 corrigée dans une boucle (5 itérations au plus). On compare « LLM seul » et « LLM avec boucle ».
-Technique mesurée : **T1003.001**. Projet individuel de Zakaria Karafi (EMSI, encadrant : M. Hmimou,
+Technique mesurée : **T1003.001** ; T1059.001 (PowerShell) a été étudiée, sans score. Projet individuel de Zakaria Karafi (EMSI, encadrant : M. Hmimou,
 2026-2027).
 
 ## Principe
@@ -78,6 +79,19 @@ Lecture prudente :
 - Les règles « seul » hors seuil acceptent `0x1000`, un accès courant de Windows et de logiciels ordinaires.
 - Un fichier de test est raté par toutes les règles (cause non étudiée, pour ne pas ajuster sur le test).
 
+## Deuxième technique : T1059.001 (PowerShell), non évaluée
+
+**Étude de faisabilité au résultat négatif : aucun score n'est publié.** PowerShell apparaît dans 12 des
+277 fichiers, mais sa présence ne prouve pas l'attaque. L'audit manuel confirme 7 fichiers et en laisse 5
+indéterminés, pour un minimum de 8 confirmés fixé avant le balayage. Aucune règle n'a été générée ni évaluée.
+
+- **Un label corrigé pendant l'audit** : X226, d'abord proposé comme confirmé, est devenu indéterminé.
+  L'élévation de privilèges y est réalisée par PrintSpoofer avant l'exécution de PowerShell.
+- **Limites** : un seul relecteur, et quatre fichiers sans audit complet (X006, X007, X243, X250) ; le total
+  de 7 pourrait changer.
+
+Critères, preuves et décision : [`docs/QUALIFICATION_T1059_001.md`](docs/QUALIFICATION_T1059_001.md).
+
 ## Limites
 
 - 6 fichiers dev, 4 fichiers test, 5 essais par mode : constats, pas de test statistique.
@@ -87,7 +101,8 @@ Lecture prudente :
 - Le filtre par `SourceImage` (svchost, csrss, wininit) est contournable par un attaquant qui agit depuis
   ces processus.
 - La référence adaptée a été écrite après le diagnostic sur les données du dev.
-- Un seul modèle, une seule technique. Le code contient encore des constantes propres à T1003.001.
+- Un seul modèle et une seule technique mesurés. Quelques noms (clés JSON, colonne du manifeste, titres de
+  figure) restent propres à T1003.001 : voir `docs/ARCHITECTURE.md`, section 9.
 
 ## Arborescence
 
@@ -96,6 +111,7 @@ src/purpleloop/   paquet Python, commande `purpleloop`
   cli.py          point d'entrée : purpleloop <commande>
   technique.py    lecture de techniques/<id>.yaml
   loader.py       manifeste, découpage dev/test, inventaire des champs
+  scan.py         balayage d'une technique, grille de qualification, faisabilité
   validator.py    contrôle des règles (pySigma, champs, valeurs)
   llm.py          seul module qui parle à l'API Gemini
   prompts.py      prompts, sans noms d'outils ni données bénignes
@@ -105,12 +121,13 @@ src/purpleloop/   paquet Python, commande `purpleloop`
   prepare.py      copies neutres des journaux d'attaque, empreintes vérifiées
   results.py, figures.py, budget.py, replay.py, clean_paths.py   rapports (sans réseau ni évaluation)
 techniques/       une technique = un fichier YAML (source de journaux, événements cibles, champs, fichiers)
-tests/            pytest (faux LLM, aucune donnée requise)
+tests/            104 tests pytest (faux LLM, aucune donnée requise)
 pyproject.toml    métadonnées, dépendances, configuration ruff et pytest
 rules/      références ; rules/generated/ (règles des expériences) ; rules/exploration/ (essais)
 reports/    manifestes, découpage, inventaire, résultats par règle et par expérience
 results/    resultats.md, resultats.csv, comparaison_budget.md, figure_resultats.png
-docs/       JOURNAL.md (faits mesurés, corrections d'hypothèses), AVANCEMENT.md
+docs/       ARCHITECTURE.md, JOURNAL.md (faits mesurés, corrections d'hypothèses), AVANCEMENT.md,
+            QUALIFICATION_T1059_001.md (audit de la deuxième technique)
 data/, tools/, .env, .venv : hors Git
 ```
 
@@ -158,6 +175,9 @@ du balayage initial des 277 fichiers (voir `docs/JOURNAL.md`).
 # vérifier les données
 purpleloop data check
 
+# contrôler la qualification de T1059.001 (affiche NON FAISABLE, code de sortie 1 : résultat attendu)
+purpleloop data qualify --technique T1059.001
+
 # rejouer une exécution enregistrée (sans API ni données)
 purpleloop replay reports\runs\boucle_20261209_114644.json --run 1
 
@@ -188,10 +208,19 @@ fichiers. `techniques/T1003.001.yaml` sert de modèle commenté. Les commandes `
 `--technique <id>` (défaut : `T1003.001`) :
 
 ```powershell
-purpleloop data split --technique T1059.001
-purpleloop data inventory --technique T1059.001
-purpleloop run --technique T1059.001 --mode boucle --runs 5
+# 1. Présence de la technique et grille à remplir à la main
+purpleloop data scan --technique <id>
+
+# 2. Contrôle de la grille : s'arrêter ici si le résultat est NON FAISABLE
+purpleloop data qualify --technique <id>
+
+# 3. Seulement si la technique est faisable et son manifeste construit
+purpleloop data split --technique <id>
+purpleloop data inventory --technique <id>
+purpleloop run --technique <id> --mode boucle --runs 5
 ```
+
+T1059.001 s'est arrêtée à l'étape 2.
 
 `retour_benin: comptes` interdit de renvoyer au LLM la moindre valeur issue du corpus bénin (seulement le
 nombre d'alertes et le taux), ce qu'il faut pour un champ en texte libre comme une ligne de commande.

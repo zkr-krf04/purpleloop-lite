@@ -1,6 +1,7 @@
 ﻿# PurpleLoop Lite — Avancement du projet
 
 État au **10 décembre 2026** (jour 29 sur 47 : 12 novembre → 28 décembre 2026).
+Mise à jour partielle le **22 décembre 2026** : T1059.001 (tâches 6 et 22) et nombre de tests (tâche 19).
 Projet **individuel** : Zakaria Karafi — EMSI — encadrant : M. Hmimou.
 (Younnes Chamawi a quitté le projet le 4 décembre ; plus de second PC ni de relecture croisée.)
 
@@ -38,9 +39,10 @@ acceptent `0x1000` : 649 alertes bénignes au test). Constat sur petit échantil
 | 16 | Expériences finales (dev) | « seul » : 5 essais (6/6 ×2 inutilisables, 4/6 ×3 propres). « boucle » : 5 essais, tous 6/6 avec 0 alerte bénigne et 0/263 faux positifs, en 2 à 3 itérations (ajout de `0x1010`, retrait de `0x1000`). | `reports/runs/` |
 | 17 | Évaluation unique sur le test | 10 règles déclarées avant ouverture : toutes 3/4 ; bénin test : 0 alerte pour 8 règles, 649 pour les 2 règles « seul » larges. Références : 0/4 et 3/4. | `reports/eval_*_test.json`, `regles_test_declarees.txt` |
 | 18 | Tableau de résultats généré | Script sans réseau ni évaluation, à partir de `reports/` ; colonne « sous le seuil FP » (pas « utilisable » : la référence d'origine ne détecte rien). | `scripts/make_results.py`, `results/` |
-| 19 | Tests automatisés | 78 tests `pytest` avec un faux LLM (séparation, validateur, évaluateur, client, boucle, bénin, résultats). | `tests/` |
+| 19 | Tests automatisés | 104 tests `pytest` réussis au 22 décembre (78 au 10 décembre), avec un faux LLM : séparation, validateur, évaluateur, client, boucle, bénin, résultats, techniques, balayage et qualification. | `tests/` |
 | 20 | Documentation | `README.md` (principe, résultats, limites, installation, commandes) et `docs/JOURNAL.md` (constats, mesures, décisions, corrections d'hypothèses, incidents). | `README.md`, `docs/` |
 | 21 | Dépôt Git propre | Tout commité : code, règles générées, rapports, tests ; dossiers temporaires de pytest ignorés. | voir `git log` |
+| 22 | Étude de faisabilité T1059.001 (22 déc.) | **Résultat négatif, sans score.** PowerShell présent dans 12 fichiers sur 277 ; après audit manuel, 7 confirmés et 5 indéterminés, pour un minimum de 8 fixé avant le balayage. X226 corrigé de confirmé à indéterminé. | `docs/QUALIFICATION_T1059_001.md`, `reports/qualification_T1059_001.csv` |
 
 Décisions de méthode : jamais de journaux bénins ni de chemins de programmes envoyés à l'API (l'offre gratuite
 peut servir à améliorer les produits Google) ; test jamais vu par la boucle et évalué une seule fois ; règles à
@@ -59,7 +61,7 @@ Priorité : **P1** indispensable, **P2** important, **P3** si le temps le permet
 | 3 | Figures du rapport | Graphiques (détection dev/test, taux de fausses alertes, itérations de la boucle) générés par script à partir de `reports/`. | P1 | 12–14 déc. |
 | 4 | Rapport final | Contexte, méthode, résultats, discussion, limites (petits effectifs, un seul poste, filtre `SourceImage` contournable, X027 non étudié), ouvertures. | P1 | 12–20 déc. |
 | 5 | Analyse a posteriori de X027 | Regarder les masques de ce fichier raté par toutes les règles, **pour le rapport seulement**, sans modifier les règles (le test est consommé). | P3 | 14 déc. |
-| 6 | 2ᵉ technique (T1059.001) | Généraliser le code (logsource, inventaire, périmètre par technique), choisir les échantillons, découper, mesurer. Seulement si tout le reste est fini ; sinon la présenter comme perspective. | P3 | 15–22 déc. |
+| 6 | 2ᵉ technique (T1059.001) | Généraliser le code (logsource, inventaire, périmètre par technique), choisir les échantillons, découper, mesurer. **Close le 22 décembre sans score** : code généralisé et échantillons audités, mais trop peu de fichiers confirmés pour découper et mesurer (voir tâche 22 de la partie 1). | P3 | **Close** |
 | 7 | Variantes et robustesse (TR1–TR6) | Journaux modifiés (renommage du processus, autre masque) : faisabilité dans Chainsaw non vérifiée. Perspective par défaut. | P3 | — |
 | 8 | Mise à jour du cahier des charges | Avenant « révision 1.1 » (projet individuel, écarts au plan, R2, corpus bénin, résultats) car le fichier LaTeX source n'est plus disponible ; version complète 2.0 seulement si demandé. | P2 | 18–22 déc. |
 | 9 | Démonstration | Scénario court : une règle générée, sa validation, son test, sa correction dans la boucle ; commandes prêtes à rejouer. | P2 | 21–24 déc. |
@@ -77,3 +79,5 @@ Priorité : **P1** indispensable, **P2** important, **P3** si le temps le permet
 - La référence adaptée a été écrite après le diagnostic sur les données du dev.
 - Le fichier raté au test (X027) n'est pas expliqué.
 - Un seul modèle (`gemini-3.1-flash-lite`) et une seule technique mesurés.
+- T1059.001 : audit par un seul relecteur ; X006, X007, X243 et X250 n'ont pas eu d'audit complet, le total de
+  7 confirmés pourrait donc changer.

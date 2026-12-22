@@ -1,8 +1,8 @@
 # PurpleLoop Lite : fonctionnement et architecture
 
 Ce document explique comment le banc fonctionne de bout en bout, le rôle de chaque dossier et de chaque
-fichier, et les règles de conception qui traversent le code. Il décrit l'état du dépôt au 20 décembre 2026
-(version 0.2.0, technique mesurée : T1003.001).
+fichier, et les règles de conception qui traversent le code. Il décrit l'état du dépôt au 22 décembre 2026
+(version 0.2.0 ; technique mesurée : T1003.001 ; T1059.001 étudiée et close sans score).
 
 ## 1. Le projet en une minute
 
@@ -65,7 +65,8 @@ régénéré.
 
 ## 3. Le déroulement complet, étape par étape
 
-Chaque étape correspond à une commande. Les étapes 0 à 4 se font une fois par technique, les étapes 5 et 6
+Chaque étape correspond à une commande. Les étapes 0 à 4 se font une fois par technique (2a et 2b seulement
+pour une nouvelle technique), les étapes 5 et 6
 plusieurs fois, l'étape 7 une seule fois, l'étape 8 autant de fois qu'on veut.
 
 | Étape | Commande | Ce qui se passe | Lit | Écrit |
@@ -73,6 +74,8 @@ plusieurs fois, l'étape 7 une seule fois, l'étape 8 autant de fois qu'on veut.
 | 0. Sources | `git clone` puis `git checkout <commit>` | On récupère EVTX-ATTACK-SAMPLES au commit figé dans `reports/sources.json` | – | `data/EVTX-ATTACK-SAMPLES/` |
 | 1. Copies neutres | `purpleloop data prepare` | Chaque fichier du manifeste est copié sous un identifiant neutre (`X001.evtx`…) après contrôle de son empreinte. Un fichier non conforme n'est jamais copié | `reports/manifest_all.csv`, `reports/sources.json` | `data/neutral_all/` |
 | 2. Contrôle | `purpleloop data check` | Vérifie que les 277 copies sont présentes et intactes | manifeste | – |
+| 2a. Balayage | `purpleloop data scan --technique <id>` | Compte les événements cibles dans chaque fichier d'attaque et dans le bénin du dev, puis crée une grille à remplir à la main. Une grille existante n'est jamais écrasée | manifeste, `data/neutral_all/`, corpus bénin dev | `reports/scan_<id>.json`, `reports/qualification_<id>.csv` |
+| 2b. Qualification | `purpleloop data qualify --technique <id>` | Contrôle la grille remplie et les critères de faisabilité. `NON FAISABLE` (code de sortie 1) arrête le travail sur la technique | grille | – |
 | 3. Découpage | `purpleloop data split` | Sépare les fichiers d'attaque en dev et test **par famille d'outils**, graine fixe 42 | manifeste | `reports/split_T1003_001.json` |
 | 4. Inventaire | `purpleloop data inventory` | Relève, sur le **dev seulement**, les champs présents, les valeurs du champ clé et le contexte | split, `data/neutral_all/` via Chainsaw | `reports/inventaire_champs_dev.json` |
 | 5. Mesure d'une règle | `purpleloop eval --rule … --scope dev --benign` | Chainsaw applique la règle aux attaques du dev, éventuellement aux 263 autres fichiers et au corpus bénin du dev | split, règle, corpus | `reports/eval_<regle>_dev.json` |
@@ -150,6 +153,7 @@ positifs.
 | `technique.py` | toutes | Lit `techniques/<id>.yaml` et fournit l'objet `Technique` : logsource, événements cibles, champ clé, contexte, libellés, fichiers. Option `--technique` commune aux commandes |
 | `prepare.py` | 1 | `data prepare` et `data check` : copies neutres depuis le dépôt source, contrôle du commit et des empreintes |
 | `loader.py` | 1 | Manifeste (`load_manifest`), découpage par famille (`split_groups`), appel de `chainsaw search` (`run_search`), extraction des événements cibles, inventaire du dev (`build_inventory`), sous-commandes `data split` et `data inventory` |
+| `scan.py` | 1 | `data scan` et `data qualify` : présence d'une technique, grille de qualification, critères de faisabilité. N'écrit que des comptes et des identifiants, jamais une ligne de commande |
 | `prompts.py` | 2 | Consigne système et prompts (tâche initiale, retour de correction) ; la consigne demande d'ignorer toute instruction cachée dans les données |
 | `llm.py` | 2 | **Seul module qui parle à l'API** : client Gemini, budget de requêtes, reprises, lecture de la clé dans `.env` |
 | `validator.py` | 2 | Contrôle d'une règle avant toute évaluation (voir section 4) |
@@ -167,8 +171,9 @@ positifs.
 | Fichier | Rôle |
 |---|---|
 | `T1003.001.yaml` | Description commentée de T1003.001 : Sysmon événement 10 vers `lsass.exe`, champ clé `GrantedAccess`, contexte `CallTrace`, libellés, noms historiques des fichiers, famille G1 imposée en dev. Sert de modèle pour la technique suivante |
+| `T1059.001.yaml` | Description de T1059.001 (PowerShell) : Sysmon événement 1. Utilisée par `data scan` et `data qualify` seulement ; le manifeste qu'elle déclare n'existe pas, car la technique est close sans évaluation |
 
-### `tests/` : 100 tests automatiques
+### `tests/` : 104 tests automatiques
 
 Les tests n'ont besoin ni de la clé API, ni de Chainsaw, ni des données : le LLM et Chainsaw sont remplacés
 par des faux qui renvoient des réponses connues.
@@ -183,6 +188,7 @@ par des faux qui renvoient des réponses connues.
 | `test_benign.py` | Empreintes, cache, taux, masques |
 | `test_experiment.py` | Prompts, retour de la boucle, choix de la meilleure tentative, arrêt sur succès |
 | `test_technique.py` | Configuration des techniques ; une technique fictive de type PowerShell fonctionne sans changer le code |
+| `test_scan.py` | Comptage de présence, grille jamais écrasée, critères de faisabilité, grille incomplète refusée |
 | `golden_t1003.json` | Sorties de référence de T1003.001 (prompt, retour, inventaire) : tests de **non-régression** qui garantissent que les résultats publiés restent reproductibles |
 | `test_prepare.py` | Copies neutres : empreintes, fichiers absents, noms ambigus, commit différent |
 | `test_results.py`, `test_figures.py`, `test_scripts_runs.py` | Tableaux, figure, comparaison à budget égal, rejeu ; ordre fixe des colonnes |
@@ -194,6 +200,8 @@ par des faux qui renvoient des réponses connues.
 |---|---|
 | `manifest_all.csv` | Les 277 fichiers d'attaque : identifiant neutre, tactique, nom d'origine, empreinte, alertes de la règle de référence, nombre d'accès à LSASS, famille d'outils, rôle (`positif_T1003_001`, `ambigu_exclu`, `autre_technique`) |
 | `sources.json` | Versions figées : commit d'EVTX-ATTACK-SAMPLES, Chainsaw, Sysmon |
+| `scan_T1059_001.json` | Présence de PowerShell dans les 277 fichiers et le corpus bénin du dev (comptes seulement) |
+| `qualification_T1059_001.csv` | Grille de qualification : statut, scénario, source et justification des 12 fichiers |
 | `split_T1003_001.json` | Familles et fichiers du dev et du test |
 | `inventaire_champs_dev.json` | Inventaire du dev (ce que le LLM a le droit de connaître) |
 | `benign_manifest.csv` | Fichiers bénins : nombre d'événements, empreinte, période, configuration Sysmon, rôle (dev ou test) |
@@ -228,6 +236,7 @@ par des faux qui renvoient des réponses connues.
 | `ARCHITECTURE.md` | Ce document |
 | `JOURNAL.md` | Faits mesurés, décisions et corrections d'hypothèses, dans l'ordre chronologique |
 | `AVANCEMENT.md` | Tâches réalisées et restantes |
+| `QUALIFICATION_T1059_001.md` | Audit de T1059.001 : critères, preuves, limites, décision de clôture |
 
 ### Hors Git (sur le poste uniquement)
 
@@ -252,6 +261,8 @@ flowchart TD
     prompts --> technique & validator
     loader --> technique & paths
     loader -. data prepare/check .-> prepare
+    loader -. data scan/qualify .-> scan
+    scan --> benign & loader & technique
     technique --> paths
     prepare --> paths
 ```
@@ -274,18 +285,22 @@ Lecture : une flèche va du module qui utilise vers le module utilisé. Trois pr
 | **Reproductibilité** | Commit du dépôt source, empreintes des copies et du corpus bénin, versions des outils figées ; tableaux et figure régénérés à l'identique depuis `reports/` ; tests de non-régression |
 | **Aucune erreur silencieuse** | Codes de sortie de Chainsaw vérifiés ; nombre d'alertes recoupé avec le résumé de Chainsaw ; une erreur d'exécution n'est jamais comptée comme « 0 alerte » |
 | **Une technique = une configuration** | Tout ce qui est propre à une technique est dans `techniques/<id>.yaml` ; le code est le même pour toutes |
-| **Qualité vérifiée à chaque publication** | 100 tests, `ruff`, intégration continue GitHub |
+| **Présence n'est pas preuve** | Un fichier ne devient un positif qu'après qualification manuelle ; les critères de faisabilité sont fixés avant le balayage et une technique qui ne les atteint pas n'a pas de score |
+| **Qualité vérifiée à chaque publication** | 104 tests, `ruff`, intégration continue GitHub |
 
 ## 8. Ajouter une technique
 
 1. Copier `techniques/T1003.001.yaml` en `techniques/<id>.yaml` et l'adapter : logsource, événement Sysmon,
    filtre des événements cibles, champ clé, contexte, libellés, `retour_benin`.
-2. Construire son manifeste (rôles et familles d'outils des fichiers positifs) et le déclarer dans la clé
+2. `purpleloop data scan --technique <id>`, qualifier chaque fichier à la main, puis
+   `purpleloop data qualify --technique <id>`. Si le résultat est `NON FAISABLE`, documenter et s'arrêter :
+   c'est le cas de T1059.001 (`docs/QUALIFICATION_T1059_001.md`).
+3. Construire son manifeste (rôles et familles d'outils des fichiers positifs) et le déclarer dans la clé
    `manifeste`.
-3. `purpleloop data split --technique <id>`, puis `data inventory --technique <id>`.
-4. Mesurer les règles de référence, fixer le seuil de fausses alertes **avant** le test.
-5. `purpleloop run --technique <id> --mode seul`, puis `--mode boucle`.
-6. Déclarer les règles, puis une seule évaluation : `purpleloop eval --technique <id> --scope test --allow-test --benign`.
+4. `purpleloop data split --technique <id>`, puis `data inventory --technique <id>`.
+5. Mesurer les règles de référence, fixer le seuil de fausses alertes **avant** le test.
+6. `purpleloop run --technique <id> --mode seul`, puis `--mode boucle`.
+7. Déclarer les règles, puis une seule évaluation : `purpleloop eval --technique <id> --scope test --allow-test --benign`.
 
 ## 9. Limites connues de l'architecture
 
@@ -294,4 +309,6 @@ Lecture : une flèche va du module qui utilise vers le module utilisé. Trois pr
 - Le manifeste a une colonne propre à T1003.001 (`Eid10Lsass`).
 - Les titres de la figure et des tableaux de résultats décrivent T1003.001.
 - Le corpus bénin vient d'un seul poste ; la mesure des fausses alertes vaut pour ce poste.
-- Un seul modèle (`gemini-3.1-flash-lite`) a été mesuré.
+- Un seul modèle (`gemini-3.1-flash-lite`) et une seule technique (T1003.001) ont été mesurés.
+- La qualification d'une technique est manuelle. Celle de T1059.001 repose sur un seul relecteur, et quatre
+  fichiers indéterminés (X006, X007, X243, X250) n'ont pas eu d'audit complet.

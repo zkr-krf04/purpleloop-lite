@@ -134,3 +134,28 @@ Seuil de faux positifs fixé à **1 alerte pour 100 accès à LSASS**. Les taux 
 - Pourquoi X027 est raté par toutes les règles (non étudié, pour ne pas ajuster sur le test).
 - Mécanisme exact du blocage par `SourceUser` dans Chainsaw.
 - Comportement sur d'autres postes ou d'autres modèles.
+
+## 22 décembre 2026 : T1059.001 (PowerShell), étude close sans score
+
+- **Critères fixés avant le balayage** : au moins 8 fichiers confirmés, au moins 5 scénarios, aucun
+  scénario au-delà de 50 % des fichiers confirmés.
+- **Balayage** : 277 fichiers, 0 erreur ; PowerShell présent dans 12 fichiers (16 lancements).
+- **Corpus bénin dev** : 4 371 lancements en 6 jours, mais 11 commandes distinctes et 6 processus
+  parents. Trop peu varié pour mesurer correctement les fausses alertes.
+- **Correction de méthode** : j'avais d'abord traité la présence de PowerShell comme un positif ; faux.
+  Un fichier n'est confirmé que si PowerShell exécute une étape du scénario documenté.
+- **Audit** : huit fichiers relus en entier (X017, X030, X118, X137, X156, X157, X159, X226),
+  empreintes conformes au manifeste.
+- **Correction de X226, de confirmé à indéterminé** : l'élévation de privilèges est réalisée par
+  PrintSpoofer avant l'exécution de PowerShell, qui n'est que le shell obtenu. X243 et X250, de même
+  forme, étaient déjà indéterminés : X226 devait suivre la même règle.
+- **Résultat** : 7 confirmés, 5 indéterminés, 0 rejeté. `purpleloop data qualify` répond
+  `NON FAISABLE en l'etat`.
+- **Décision** : pas de découpage, pas de règle générée, pas de score. Le minimum de 8 n'a pas été
+  abaissé après coup.
+- **Limites** : un seul relecteur ; règle de confirmation précisée pendant l'examen ; X006 et X007 non
+  examinés, X243 et X250 sans audit complet. Le total de 7 pourrait changer.
+- **Contrôles** : `ruff` sans erreur, 104 tests réussis, sur le poste et dans l'intégration continue
+  (commit `e1088f8`).
+
+Détail des preuves : `docs/QUALIFICATION_T1059_001.md`.
