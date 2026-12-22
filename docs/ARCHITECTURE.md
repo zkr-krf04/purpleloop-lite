@@ -33,7 +33,7 @@ flowchart LR
         G["2. Génération<br/>prompts, llm, validator"]
         E["3. Évaluation<br/>evaluator, benign"]
         X["4. Expérience<br/>experiment"]
-        R["5. Rapports<br/>results, figures, budget, replay"]
+        R["5. Rapports<br/>results, figures, budget, replay, webpage"]
     end
     subgraph EXT["Services externes"]
         GEM["API Gemini<br/>texte seulement"]
@@ -81,7 +81,7 @@ plusieurs fois, l'étape 7 une seule fois, l'étape 8 autant de fois qu'on veut.
 | 5. Mesure d'une règle | `purpleloop eval --rule … --scope dev --benign` | Chainsaw applique la règle aux attaques du dev, éventuellement aux 263 autres fichiers et au corpus bénin du dev | split, règle, corpus | `reports/eval_<regle>_dev.json` |
 | 6. Expériences | `purpleloop run --mode seul` puis `--mode boucle` | Génération par Gemini, validation, mesure sur le dev, correction éventuelle (section 4) | inventaire, split, corpus bénin dev | `rules/generated/`, `reports/runs/` |
 | 7. Verdict | `purpleloop eval --scope test --allow-test --benign` | Les règles déclarées dans `reports/regles_test_declarees.txt` sont évaluées **une seule fois** sur le test | règles déclarées, test | `reports/eval_<regle>_test.json` |
-| 8. Rapports | `purpleloop report`, `figures`, `budget`, `replay` | Tableaux, figure, comparaison à budget égal, rejeu d'une exécution. Aucun réseau, aucune nouvelle évaluation | `reports/` | `results/` |
+| 8. Rapports | `purpleloop report`, `figures`, `budget`, `replay`, `site` | Tableaux, figure, comparaison à budget égal, rejeu d'une exécution, page de démonstration. Aucun réseau, aucune nouvelle évaluation | `reports/` | `results/`, `docs/index.html` |
 
 Pourquoi cet ordre : tout ce qui sert à écrire ou corriger une règle (inventaire, retours de la boucle,
 seuil de fausses alertes) vient du **dev**. Le test n'entre qu'à l'étape 7, une fois les règles déclarées.
@@ -164,6 +164,7 @@ positifs.
 | `figures.py` | 5 | `purpleloop figures` : figure des alertes bénignes au test (`results/figure_resultats.png`) |
 | `budget.py` | 5 | `purpleloop budget` : comparaison « seul » / « boucle » à nombre de requêtes égal |
 | `replay.py` | 5 | `purpleloop replay` : rejoue une exécution enregistrée, itération par itération, avec les changements de la règle ; ni API ni données nécessaires |
+| `webpage.py` | 5 | `purpleloop site` : génère `docs/index.html`, page autonome qui rejoue une exécution enregistrée en étapes. Lit seulement `reports/` ; s'arrête sans rien écrire si un rapport obligatoire manque, si une mesure est incohérente ou si une phrase de la page serait contredite |
 | `clean_paths.py` | – | `purpleloop clean-paths` : retire les chemins absolus du poste des rapports |
 
 ### `techniques/` : une technique = un fichier
@@ -173,7 +174,7 @@ positifs.
 | `T1003.001.yaml` | Description commentée de T1003.001 : Sysmon événement 10 vers `lsass.exe`, champ clé `GrantedAccess`, contexte `CallTrace`, libellés, noms historiques des fichiers, famille G1 imposée en dev. Sert de modèle pour la technique suivante |
 | `T1059.001.yaml` | Description de T1059.001 (PowerShell) : Sysmon événement 1. Utilisée par `data scan` et `data qualify` seulement ; le manifeste qu'elle déclare n'existe pas, car la technique est close sans évaluation |
 
-### `tests/` : 104 tests automatiques
+### `tests/` : 124 tests automatiques
 
 Les tests n'ont besoin ni de la clé API, ni de Chainsaw, ni des données : le LLM et Chainsaw sont remplacés
 par des faux qui renvoient des réponses connues.
@@ -192,6 +193,7 @@ par des faux qui renvoient des réponses connues.
 | `golden_t1003.json` | Sorties de référence de T1003.001 (prompt, retour, inventaire) : tests de **non-régression** qui garantissent que les résultats publiés restent reproductibles |
 | `test_prepare.py` | Copies neutres : empreintes, fichiers absents, noms ambigus, commit différent |
 | `test_results.py`, `test_figures.py`, `test_scripts_runs.py` | Tableaux, figure, comparaison à budget égal, rejeu ; ordre fixe des colonnes |
+| `test_webpage.py` | Page de démonstration : 11 étapes, chiffres identiques aux rapports, échec si un rapport manque, aucun score pour T1059.001, aucune ressource externe, page publiée à jour |
 | `test_cli.py`, `test_clean_paths.py` | Commande `purpleloop`, nettoyage des chemins |
 
 ### `reports/` : toutes les mesures
@@ -234,6 +236,8 @@ par des faux qui renvoient des réponses connues.
 | Fichier | Rôle |
 |---|---|
 | `ARCHITECTURE.md` | Ce document |
+| `index.html` | Page de démonstration **générée** par `purpleloop site` : ne pas la modifier à la main |
+| `.nojekyll` | Fichier vide : GitHub Pages sert le dossier tel quel |
 | `JOURNAL.md` | Faits mesurés, décisions et corrections d'hypothèses, dans l'ordre chronologique |
 | `AVANCEMENT.md` | Tâches réalisées et restantes |
 | `QUALIFICATION_T1059_001.md` | Audit de T1059.001 : critères, preuves, limites, décision de clôture |
@@ -252,10 +256,11 @@ par des faux qui renvoient des réponses connues.
 
 ```mermaid
 flowchart TD
-    cli --> experiment & evaluator & loader & results & figures & budget & replay & clean_paths
+    cli --> experiment & evaluator & loader & results & figures & budget & replay & webpage & clean_paths
     experiment --> llm & prompts & validator & evaluator & benign & loader & technique
     budget --> experiment
     replay --> experiment
+    webpage --> experiment & results & scan & technique & paths
     benign --> evaluator & loader & technique
     evaluator --> loader & technique
     prompts --> technique & validator
@@ -272,7 +277,7 @@ Lecture : une flèche va du module qui utilise vers le module utilisé. Trois pr
 - `llm.py` n'est utilisé que par `experiment.py` : **un seul chemin mène à l'API**, ce qui rend le contrôle de
   ce qui est envoyé simple à vérifier ;
 - `validator.py` et `llm.py` ne dépendent d'aucun autre module du paquet : ils se testent isolément ;
-- les modules de rapport (`results`, `figures`, `budget`, `replay`) ne lisent que des fichiers déjà écrits :
+- les modules de rapport (`results`, `figures`, `budget`, `replay`, `webpage`) ne lisent que des fichiers déjà écrits :
   ils ne peuvent ni appeler l'API ni relancer une évaluation par erreur.
 
 ## 7. Principes de conception
@@ -286,7 +291,7 @@ Lecture : une flèche va du module qui utilise vers le module utilisé. Trois pr
 | **Aucune erreur silencieuse** | Codes de sortie de Chainsaw vérifiés ; nombre d'alertes recoupé avec le résumé de Chainsaw ; une erreur d'exécution n'est jamais comptée comme « 0 alerte » |
 | **Une technique = une configuration** | Tout ce qui est propre à une technique est dans `techniques/<id>.yaml` ; le code est le même pour toutes |
 | **Présence n'est pas preuve** | Un fichier ne devient un positif qu'après qualification manuelle ; les critères de faisabilité sont fixés avant le balayage et une technique qui ne les atteint pas n'a pas de score |
-| **Qualité vérifiée à chaque publication** | 104 tests, `ruff`, intégration continue GitHub |
+| **Qualité vérifiée à chaque publication** | 124 tests, `ruff`, intégration continue GitHub |
 
 ## 8. Ajouter une technique
 

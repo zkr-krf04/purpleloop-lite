@@ -41,6 +41,28 @@ flowchart LR
     X -.->|"règles déclarées, une seule évaluation"| TEST["Test verrouillé<br/>4 attaques + bénin test"]
 ```
 
+## Démonstration web
+
+[`docs/index.html`](docs/index.html) est une page autonome : pas de serveur, pas de clé API, pas d'Internet (sauf les
+liens vers GitHub). Elle **rejoue une exécution enregistrée**, étape par étape : le LLM écrit une règle, pySigma la
+contrôle, Chainsaw la mesure, 69 fausses alertes apparaissent à l'itération 2, puis la règle est corrigée. Elle montre
+aussi la comparaison des cinq essais par mode, l'étude de T1059.001 et les limites. Rien n'est exécuté en direct.
+
+```powershell
+# régénérer la page à partir de reports/ (sans réseau ni évaluation)
+purpleloop site
+
+# l'ouvrir localement
+start docs\index.html
+```
+
+Navigation : bouton « Étape suivante » ou flèches gauche et droite du clavier. Tous les chiffres sont lus dans
+`reports/` ; si un rapport obligatoire manque ou se contredit, la commande s'arrête avec un message et n'écrit rien.
+
+**Publier sur GitHub Pages** (une seule fois) : dans le dépôt, *Settings*, *Pages*, *Source* : « Deploy from a
+branch », branche `main`, dossier `/docs`, puis *Save*. La page est alors servie à l'adresse
+`https://zkr-krf04.github.io/purpleloop-lite/`.
+
 Fonctionnement détaillé, rôle de chaque fichier et principes de conception : [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 - **Séparation par famille d'outils** : dev = 6 fichiers d'attaque, test = 4 ; corpus bénin coupé dans le
@@ -119,14 +141,15 @@ src/purpleloop/   paquet Python, commande `purpleloop`
   benign.py       corpus bénin figé (SHA-256), taux de faux positifs
   experiment.py   modes seul et boucle
   prepare.py      copies neutres des journaux d'attaque, empreintes vérifiées
+  webpage.py      page de démonstration docs/index.html, générée depuis reports/
   results.py, figures.py, budget.py, replay.py, clean_paths.py   rapports (sans réseau ni évaluation)
 techniques/       une technique = un fichier YAML (source de journaux, événements cibles, champs, fichiers)
-tests/            104 tests pytest (faux LLM, aucune donnée requise)
+tests/            124 tests pytest (faux LLM, aucune donnée requise)
 pyproject.toml    métadonnées, dépendances, configuration ruff et pytest
 rules/      références ; rules/generated/ (règles des expériences) ; rules/exploration/ (essais)
 reports/    manifestes, découpage, inventaire, résultats par règle et par expérience
 results/    resultats.md, resultats.csv, comparaison_budget.md, figure_resultats.png
-docs/       ARCHITECTURE.md, JOURNAL.md (faits mesurés, corrections d'hypothèses), AVANCEMENT.md,
+docs/       index.html (démonstration web), ARCHITECTURE.md, JOURNAL.md (faits mesurés, corrections d'hypothèses), AVANCEMENT.md,
             QUALIFICATION_T1059_001.md (audit de la deuxième technique)
 data/, tools/, .env, .venv : hors Git
 ```

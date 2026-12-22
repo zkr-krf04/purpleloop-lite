@@ -19,6 +19,7 @@ COMMANDS = {
     "figures": ("figures", "Regenerer results/figure_resultats.png"),
     "budget": ("budget", "Comparaison seul / boucle a budget de requetes egal"),
     "replay": ("replay", "Rejouer une execution enregistree (sans API ni donnees)"),
+    "site": ("webpage", "Generer docs/index.html, la page de demonstration (rejeu etape par etape)"),
     "clean-paths": ("clean_paths", "Retirer les chemins absolus des rapports"),
 }
 
