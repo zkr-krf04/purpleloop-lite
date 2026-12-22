@@ -2,8 +2,8 @@
 
 État au **10 décembre 2026** (jour 29 sur 47 : 12 novembre → 28 décembre 2026).
 Mise à jour partielle le **22 décembre 2026** : T1059.001 (tâches 6 et 22) et nombre de tests (tâche 19).
-Projet **individuel** : Zakaria Karafi — EMSI — encadrant : M. Hmimou.
-(Younnes Chamawi a quitté le projet le 4 décembre ; plus de second PC ni de relecture croisée.)
+Projet initié conjointement par Zakaria Karafi et Younnes Chamawi, puis poursuivi individuellement par Zakaria Karafi à partir du 5 décembre 2026.
+Depuis cette date, il n'y a plus de second PC ni de relecture croisée. EMSI, encadrant : M. Hmimou.
 
 **Principe du projet** : un banc en ligne de commande où un LLM (Gemini, offre gratuite) écrit des règles
 Sigma pour des techniques MITRE ATT&CK. Chaque règle est validée (pySigma), testée avec Chainsaw sur des

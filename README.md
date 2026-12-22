@@ -6,13 +6,22 @@ the result. Rules are validated with pySigma, evaluated with Chainsaw on public 
 and on a benign Sysmon corpus frozen by SHA-256, and compared in two modes: *LLM alone* and
 *LLM with correction loop*. Applied here to **T1003.001** (LSASS memory credential dumping). A second technique,
 **T1059.001** (PowerShell), was audited and closed without a score: too few confirmed samples.
-Single-author project (EMSI, 2026). Small samples: findings, not statistics.
+Started jointly by Zakaria Karafi and Younnes Chamawi, then continued by Zakaria Karafi alone from
+5 December 2026 (EMSI). Small samples: findings, not statistics.
 
 **FR —** Banc de mesure en ligne de commande : un LLM écrit une règle Sigma, elle est validée
 (pySigma), testée avec Chainsaw sur des journaux d'attaque publics et sur un corpus bénin figé, puis
 corrigée dans une boucle (5 itérations au plus). On compare « LLM seul » et « LLM avec boucle ».
-Technique mesurée : **T1003.001** ; T1059.001 (PowerShell) a été étudiée, sans score. Projet individuel de Zakaria Karafi (EMSI, encadrant : M. Hmimou,
-2026-2027).
+Technique mesurée : **T1003.001** ; T1059.001 (PowerShell) a été étudiée, sans score.
+
+## Auteurs
+
+Projet initié conjointement par Zakaria Karafi et Younnes Chamawi, puis poursuivi individuellement par Zakaria Karafi à partir du 5 décembre 2026.
+
+- **Phase commune** : du 12 novembre au 4 décembre 2026. Conception initiale, cahier des charges, recherches documentaires et premiers essais avec Gemini, menés par les deux auteurs. Mise en œuvre technique par Zakaria Karafi.
+- **Phase individuelle** : à partir du 5 décembre 2026, poursuivie par Zakaria Karafi. Suite du développement, expériences finales, tests, étude de T1059.001 et publication.
+
+EMSI, encadrant : M. Hmimou, 2026-2027.
 
 ## Principe
 

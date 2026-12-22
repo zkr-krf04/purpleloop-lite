@@ -400,7 +400,13 @@ intégralement ({", ".join(AUDIT_INCOMPLET)}).</li></ul>
 <p class="conclusion">Cette expérience montre que la boucle de correction peut améliorer la fiabilité des règles générées par un LLM, à
 condition de mesurer systématiquement les faux positifs et de ne pas confondre validité syntaxique et efficacité de détection.</p>
 </main>
-<footer><p>Projet individuel de Zakaria Karafi, EMSI, 2026. <a href="{DEPOT}">Code, mesures et tests</a>.
+<footer><p>Projet initié conjointement par Zakaria Karafi et Younnes Chamawi, puis poursuivi individuellement par Zakaria Karafi
+à partir du 5 décembre 2026.</p>
+<ul><li>Phase commune : du 12 novembre au 4 décembre 2026. Conception initiale, cahier des charges, recherches documentaires
+et premiers essais avec Gemini, menés par les deux auteurs. Mise en œuvre technique par Zakaria Karafi.</li>
+<li>Phase individuelle : à partir du 5 décembre 2026, poursuivie par Zakaria Karafi. Suite du développement, expériences
+finales, tests, étude de T1059.001 et publication.</li></ul>
+<p>EMSI, 2026. <a href="{DEPOT}">Code, mesures et tests</a>.
 Journaux d'attaque : <a href="https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES">EVTX-ATTACK-SAMPLES</a>.</p></footer>
 """
     tete, texte = corps.split("<body>", 1)
